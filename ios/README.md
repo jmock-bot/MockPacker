@@ -14,8 +14,8 @@ Needs a Mac with Xcode 26 or later.
 2. Choose an iPhone simulator and press Run. Any email and password work.
 
 On your own iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`
-and set your team and a bundle ID you own. A free Apple ID works for this; the
-install lasts 7 days. Never commit signing files or team IDs: this repository is public.
+and follow the notes in it. A free Apple ID works for this; the install lasts 7 days.
+Don't sign with the real bundle ID, `com.mockpacker.app`, from a free account. Never commit signing files or team IDs: this repository is public.
 
 ## Check it
 

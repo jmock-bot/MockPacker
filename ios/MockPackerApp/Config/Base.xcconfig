@@ -6,8 +6,7 @@ MP_URL_SCHEME = mockpacker-dev
 MP_SUPABASE_HOST =
 MP_SUPABASE_PUBLISHABLE_KEY =
 
-// Placeholder until the owner picks the real bundle ID.
-MP_BUNDLE_ID = com.example.mockpacker.dev
+MP_BUNDLE_ID = com.mockpacker.app
 DEVELOPMENT_TEAM =
 
 #include? "Local.xcconfig"

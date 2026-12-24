@@ -21,6 +21,9 @@
    same golden files in `packages/core/test/golden`.
 6. **The Expo app in `apps/ios` stays as a reference prototype.** It gets no new features.
 
+7. **The bundle ID is `com.mockpacker.app`.** The owner has the matching domain.
+   It is permanent after the first App Store release.
+
 ## Packages
 
 | Package (`ios/Packages/`) | Holds | May use | Owner |
@@ -83,7 +86,6 @@ request, and from there to `main`.
 
 | Item | Now | Needed for |
 |---|---|---|
-| Bundle ID | `com.example.mockpacker.dev` | TestFlight. Permanent after the first App Store release |
 | Apple Developer Program | not enrolled, as far as this repository shows | TestFlight, Sign in with Apple, website links that open the app |
 | Staging Supabase project | none | Any real sign-in or trip data |
 | Test iPhones and their iOS versions | unknown | Confirming iOS 17 as the minimum |
