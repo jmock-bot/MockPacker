@@ -57,6 +57,13 @@ trip planning.
    2. [`supabase/migrations/002_demo.sql`](supabase/migrations/002_demo.sql) — the `seed_demo_trip()` function behind the "Load a demo trip" button
    3. [`supabase/migrations/003_trips_select_policy.sql`](supabase/migrations/003_trips_select_policy.sql) — only needed for databases migrated before the trips select-policy fix landed in 001 (fixes "new row violates row-level security policy for table trips" when creating a trip)
    4. [`supabase/migrations/004_chat.sql`](supabase/migrations/004_chat.sql) — `chat_messages` table + RLS for per-trip group chat
+   5. [`supabase/migrations/005_security_hardening.sql`](supabase/migrations/005_security_hardening.sql) — ownership and role protection, invite expiry, upload limits
+   6. [`supabase/migrations/006_membership_chat_realtime.sql`](supabase/migrations/006_membership_chat_realtime.sql) — private invite codes, membership and chat rules, live sync
+
+   **Updating an existing project:** deploy the web app first, then run
+   whichever of 005 and 006 you haven't run yet, in order. Both keep existing
+   data. If you re-run an earlier file later, run 005 and then 006 again
+   afterwards.
 
    If the run finishes with a NOTICE about `storage.objects` policies, your
    project's SQL role can't create storage policies directly. Create them in
@@ -243,7 +250,8 @@ netlify/functions/     product-search, track-shipment, weather;
                        _supabaseAuth (shared @supabase/server token check)
 public/                manifest.webmanifest, sw.js (offline shell), icons
 supabase/migrations/   001 schema+RLS+storage · 002 demo seed function ·
-                       003 trips select-policy fix · 004 chat_messages+RLS
+                       003 trips select-policy fix · 004 chat_messages+RLS ·
+                       005 security hardening · 006 membership/invites/chat+live sync
 src/
   lib/                 packing (list engine + what-to-wear), readiness (score),
                        weather (Open-Meteo), activities (catalog), statuses,

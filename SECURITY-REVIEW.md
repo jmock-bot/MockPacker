@@ -38,26 +38,20 @@ body-measurement data readable by every co-traveler · `MP-14` Supabase dashboar
 settings to confirm (email confirmation, leaked-password protection, OTP expiry,
 redirect allowlist) · `MP-15` trip photos orphaned in storage after trip deletion.
 
-## What this migration covers
+## What the migrations cover
 
-`supabase/migrations/005_security_hardening.sql` fixes the findings that need no
-frontend change: **MP-01**, **MP-07**, **MP-08**, **MP-09**, and the expiry half of
-**MP-02**. Each fix was verified against the live test instance — the attack blocked,
-and the legitimate flows it could have broken (an owner transferring their own trip,
-an organizer renaming a trip, notifying a real co-member) confirmed still working.
+Migrations take effect only once they have been run against a database.
 
-Still outstanding after that migration, because each needs database and frontend
-changes landing together:
+- `005_security_hardening.sql` — **MP-01**, **MP-07**, **MP-08**, **MP-09**, and
+  invite expiry for **MP-02**.
+- `006_membership_chat_realtime.sql` — the rest of **MP-02** (invite codes are private
+  to organizers, and expired links can be renewed), **MP-03** (messages carry their
+  sender's identity), and membership that starts only by redeeming an invite. It also
+  turns on live sync. It ships with a web app change; deploy that first.
 
-- **MP-02 (rest)** — stop returning `invite_code` to clients; serve members through a
-  view without the column and fetch a single code via a definer function that checks
-  `can_organize()`. `GroupPage.tsx` reads `m.invite_code` directly.
-- **MP-03** — the policy *cannot* simply be tightened to `author_id = auth.uid()`:
-  `ImportChatModal.tsx` legitimately inserts rows with `author_id = null` and
-  `kind = 'system'`. Move that seeding into a definer function first.
-- **MP-04 / MP-05** — allowlist URL schemes before putting user-supplied links in
-  `href`, and add security headers to `netlify.toml`. Note that a `script-src 'self'`
-  policy will block the inline theme script in `index.html`.
+Still outstanding: **MP-04**, **MP-05**, **MP-06**, and **MP-10** to **MP-15**. For
+MP-05, note that a `script-src 'self'` policy will block the inline theme script in
+`index.html`.
 
 ## Verified sound
 

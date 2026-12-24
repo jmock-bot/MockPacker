@@ -79,7 +79,8 @@ export interface TripMember {
   email: string | null;
   role: TripRole;
   color: string;
-  invite_code: string;
+  /** Null since migration 006 — use inviteCode() from TripContext. */
+  invite_code: string | null;
   joined: boolean;
 }
 

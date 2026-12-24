@@ -45,6 +45,7 @@ export function GroupPage() {
     canOrganize,
     canContribute,
     inviteMember,
+    inviteCode,
     updateMember,
     removeMember,
     saveTheme,
@@ -94,12 +95,30 @@ export function GroupPage() {
     }
   };
 
-  const copy = async (text: string) => {
+  const copy = async (text: string): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(text);
       toast('Copied to clipboard.', 'success');
+      return true;
     } catch {
       toast('Could not copy — long-press the link instead.', 'warning');
+      return false;
+    }
+  };
+
+  const copyInvite = async (m: TripMember) => {
+    const res = await inviteCode(m);
+    if (!res.ok || !res.code) {
+      toast(res.error ?? 'Could not get the invitation link.', 'error');
+      return;
+    }
+    const link = `${window.location.origin}/join/${res.code}`;
+    // Some browsers refuse clipboard access after a network call; show the link.
+    if (!(await copy(link))) {
+      setInviteName(m.name);
+      setInviteEmail(m.email ?? '');
+      setInviteLink(link);
+      setInviteOpen(true);
     }
   };
 
@@ -148,7 +167,7 @@ export function GroupPage() {
                       <Button
                         variant="tertiary"
                         className="px-2 text-caption"
-                        onClick={() => void copy(`${window.location.origin}/join/${m.invite_code}`)}
+                        onClick={() => void copyInvite(m)}
                       >
                         Copy link
                       </Button>

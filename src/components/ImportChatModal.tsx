@@ -10,6 +10,39 @@ import { Button, Chip, Field, Modal, TextArea, TextInput, Warning } from './ui';
 import { CityAutocomplete } from './CityAutocomplete';
 import { Icon } from './Icon';
 
+/** import_trip_chat() accepts this many lines; longer chats keep the newest. */
+const MAX_IMPORT_LINES = 2000;
+
+/** Seed a new trip's chat with the pasted conversation. Returns success. */
+async function importChat(tripId: string, raw: string): Promise<boolean> {
+  const lines = splitChatLines(raw)
+    .slice(-MAX_IMPORT_LINES)
+    .map((l) => ({ author_name: l.sender ?? 'Imported', body: l.body }));
+  const { error } = await supabase.rpc('import_trip_chat', { p_trip: tripId, p_lines: lines });
+  if (error?.code !== 'PGRST202') return !error;
+
+  // Function not found: the database predates migration 006, which still
+  // accepts the rows directly. Remove once every database has 006.
+  const now = Date.now();
+  const rows = lines.map((l, i) => ({
+    ...l,
+    trip_id: tripId,
+    author_id: null,
+    kind: 'message',
+    created_at: new Date(now - (lines.length - i) * 1000).toISOString(),
+  }));
+  rows.push({
+    trip_id: tripId,
+    author_id: null,
+    author_name: '',
+    body: '✨ Trip created by importing a group chat',
+    kind: 'system',
+    created_at: new Date(now).toISOString(),
+  });
+  const { error: insertError } = await supabase.from('chat_messages').insert(rows);
+  return !insertError;
+}
+
 export function ImportChatModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { createTrip } = useTrip();
   const { toast } = useToast();
@@ -115,38 +148,13 @@ export function ImportChatModal({ open, onClose }: { open: boolean; onClose: () 
 
     // Seed the chat thread from the pasted text, oldest first, ending with a
     // system marker — so "Chat" already has the conversation that started it.
-    const lines = splitChatLines(raw);
-    const now = Date.now();
-    interface ChatRow {
-      trip_id: string;
-      author_id: null;
-      author_name: string;
-      body: string;
-      kind: 'message' | 'system';
-      created_at: string;
-    }
-    const rows: ChatRow[] = lines.map((l, i) => ({
-      trip_id: res.id!,
-      author_id: null,
-      author_name: l.sender ?? 'Imported',
-      body: l.body,
-      kind: 'message',
-      created_at: new Date(now - (lines.length - i) * 1000).toISOString(),
-    }));
-    rows.push({
-      trip_id: res.id,
-      author_id: null,
-      author_name: '',
-      body: '✨ Trip created by importing a group chat',
-      kind: 'system' as const,
-      created_at: new Date(now).toISOString(),
-    });
-    if (rows.length > 0) await supabase.from('chat_messages').insert(rows);
+    const chatImported = await importChat(res.id, raw);
 
     setBusy(false);
     setCreatedName(name.trim());
     setStep(2);
-    toast('Trip created from your group chat!', 'success');
+    if (chatImported) toast('Trip created from your group chat!', 'success');
+    else toast('Trip created, but the conversation could not be added to its chat.', 'warning');
   };
 
   return (
