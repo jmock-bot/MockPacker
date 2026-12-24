@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, mock, test } from 'node:test';
-import { dayLabel, daysUntil, eachDay, shortDate, todayIso } from '../src/format.ts';
+import { addDays, dayLabel, daysUntil, eachDay, shortDate, todayIso } from '../src/format.ts';
 
 const originalTz = process.env.TZ;
 afterEach(() => {
@@ -44,6 +44,8 @@ test('daylight saving changes neither skip nor repeat a day', () => {
 });
 
 test('trip day edge cases', () => {
+  assert.equal(addDays('2027-12-31', 1), '2028-01-01');
+  assert.equal(addDays('2027-03-01', -1), '2027-02-28');
   assert.deepEqual(eachDay('2028-02-28', '2028-03-01'), ['2028-02-28', '2028-02-29', '2028-03-01']);
   assert.deepEqual(eachDay('2027-08-14', '2027-08-14'), ['2027-08-14']);
   assert.deepEqual(eachDay('2027-08-15', '2027-08-14'), []);

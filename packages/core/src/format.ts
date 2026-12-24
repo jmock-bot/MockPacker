@@ -30,6 +30,10 @@ const dateToUtc = (iso: string): number => Date.parse(`${iso.slice(0, 10)}T00:00
 export const daysUntil = (isoDate: string | null | undefined): number | null =>
   isoDate ? (dateToUtc(isoDate) - dateToUtc(todayIso())) / DAY_MS : null;
 
+/** The date (YYYY-MM-DD) n days after a date; n may be negative. */
+export const addDays = (iso: string, n: number): string =>
+  new Date(dateToUtc(iso) + n * DAY_MS).toISOString().slice(0, 10);
+
 /** Every date (YYYY-MM-DD) from start to end inclusive, capped at 60 days. */
 export function eachDay(start: string, end: string): string[] {
   const out: string[] = [];
