@@ -16,13 +16,21 @@ public actor ChecklistStore: OfflineChecklistService {
   public func logout(userID: UUID) throws {
     // Works on cold launch without first selecting a trip. Never lock a different user.
     if active?.user == userID { lock() }
-    try db.purgeAccount(userID)
-    if accountToPurge == userID { accountToPurge = nil }
+    do {
+      try db.purgeAccount(userID)
+      failedPurges.remove(userID)
+      if accountToPurge == userID { accountToPurge = nil }
+    } catch {
+      failedPurges.insert(userID)
+      throw error
+    }
   }
   private let db: ChecklistDatabase
   private var active: ChecklistKey?
   // Cleanup identity only. A lock removes access immediately, not the logout target.
   private var accountToPurge: UUID?
+  // Accounts whose logout purge failed and must finish before another account opens.
+  private var failedPurges: Set<UUID> = []
   private var session: NativeSession?
   private var generation = UUID()
   private var syncing = false
@@ -41,6 +49,7 @@ public actor ChecklistStore: OfflineChecklistService {
   @discardableResult
   func open(_ key: ChecklistKey) throws -> ChecklistKey {
     lock()
+    try drainFailedPurges()
     accountToPurge = key.user
     active = key
     return key
@@ -53,10 +62,18 @@ public actor ChecklistStore: OfflineChecklistService {
   }
   public func logout() throws {
     lock()
-    guard let user = accountToPurge else { return }
-    try db.purgeAccount(user)
-    // A failed delete must still be retryable while locked.
+    if let user = accountToPurge {
+      failedPurges.insert(user)
+    }
+    try drainFailedPurges()
     accountToPurge = nil
+  }
+  private func drainFailedPurges() throws {
+    for user in failedPurges {
+      try db.purgeAccount(user)
+      failedPurges.remove(user)
+      if accountToPurge == user { accountToPurge = nil }
+    }
   }
   public func revoke(_ key: ChecklistKey) throws {
     if active == key { lock() }
@@ -129,6 +146,8 @@ public actor ChecklistStore: OfflineChecklistService {
         let result: ApplyResult
         do { result = try await remote.apply(request) } catch OfflineError.revoked {
           throw OfflineError.revoked
+        } catch is CancellationError {
+          throw CancellationError()
         } catch {
           try check(key, ticket)
           try db.update(key) { cache in
