@@ -111,6 +111,8 @@ interface TripContextValue {
   deleteTrip: (id: string) => Promise<Result>;
   seedDemo: () => Promise<Result>;
   inviteMember: (name: string, email: string | null, role: TripRole) => Promise<Result & { code?: string }>;
+  /** Code for an open seat; renews it if it has expired. Organizers only. */
+  inviteCode: (member: TripMember) => Promise<Result & { code?: string }>;
   updateMember: (id: string, patch: Partial<TripMember>) => Promise<Result>;
   removeMember: (id: string) => Promise<Result>;
   redeemInvite: (code: string) => Promise<Result>;
@@ -260,7 +262,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       supabase.from('reactions').select('*').eq('trip_id', id),
       supabase.from('shipments').select('*').eq('trip_id', id).order('created_at', { ascending: false }),
       supabase.from('trip_feed').select('*').eq('trip_id', id).order('created_at', { ascending: false }).limit(40),
-      supabase.from('chat_messages').select('*').eq('trip_id', id).order('created_at').limit(200),
+      supabase.from('chat_messages').select('*').eq('trip_id', id).order('created_at', { ascending: false }).limit(200),
     ]);
     setMembers((mem.data as TripMember[] | null) ?? []);
     setActivities((act.data as Activity[] | null) ?? []);
@@ -273,7 +275,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
     setReactions((rea.data as Reaction[] | null) ?? []);
     setShipments((shp.data as Shipment[] | null) ?? []);
     setFeed((fed.data as FeedEntry[] | null) ?? []);
-    setChatMessages((chat.data as ChatMessage[] | null) ?? []);
+    // Newest 200, shown oldest first.
+    setChatMessages(((chat.data as ChatMessage[] | null) ?? []).reverse());
   }, [activeTrip, session]);
 
   useEffect(() => {
@@ -584,20 +587,28 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   /* ── Members & invitations ── */
 
+  const inviteCode = useCallback(async (member: TripMember): Promise<Result & { code?: string }> => {
+    // Databases without migration 006 still return the code on the row.
+    if (member.invite_code) return { ok: true, code: member.invite_code };
+    const { data, error } = await supabase.rpc('trip_invite_code', { p_member: member.id });
+    return error ? { ok: false, error: error.message } : { ok: true, code: data as string };
+  }, []);
+
   const inviteMember = useCallback(
     async (name: string, email: string | null, role: TripRole) => {
       if (!activeTrip) return { ok: false, error: 'No active trip.' };
       const { data, error } = await supabase
         .from('trip_members')
         .insert({ trip_id: activeTrip.id, name, email, role })
-        .select('invite_code')
+        .select('*')
         .single();
       if (error) return { ok: false, error: error.message };
+      const invite = await inviteCode(data as TripMember);
       await postFeed('member', `invited ${name} as ${role}`);
       await reloadTrip();
-      return { ok: true, code: (data as { invite_code: string }).invite_code };
+      return invite;
     },
-    [activeTrip, postFeed, reloadTrip]
+    [activeTrip, inviteCode, postFeed, reloadTrip]
   );
 
   const updateMember = useCallback(
@@ -1018,6 +1029,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
         deleteTrip,
         seedDemo,
         inviteMember,
+        inviteCode,
         updateMember,
         removeMember,
         redeemInvite,
