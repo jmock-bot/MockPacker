@@ -23,16 +23,22 @@ public struct PackingItemDraft: Encodable, Sendable {
     public let activityID: UUID?
     public let lastMinute: Bool
     public let notes: String?
+    public let productURL: String?
+    public let store: String?
+    public let estPrice: Double?
     public init(name: String, category: String, qty: Int = 1, required: Bool = true,
                 packed: Bool = false, status: BagStatus = .need, memberID: UUID? = nil,
-                day: LocalDate? = nil, activityID: UUID? = nil, lastMinute: Bool = false, notes: String? = nil) {
+                day: LocalDate? = nil, activityID: UUID? = nil, lastMinute: Bool = false, notes: String? = nil,
+                productURL: String? = nil, store: String? = nil, estPrice: Double? = nil) {
         self.name = name; self.category = category; self.qty = qty; self.required = required
         self.packed = packed; self.status = status; self.memberID = memberID; self.day = day
         self.activityID = activityID; self.lastMinute = lastMinute; self.notes = notes
+        self.productURL = productURL; self.store = store; self.estPrice = estPrice
     }
     private enum CodingKeys: String, CodingKey {
         case name, category, qty, required, packed, status, memberID = "member_id", day
         case activityID = "activity_id", lastMinute = "last_minute", notes
+        case productURL = "product_url", store, estPrice = "est_price"
     }
 }
 
