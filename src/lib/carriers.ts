@@ -5,6 +5,8 @@
  * Live carrier-API tracking is a server-side integration: see
  * netlify/functions/track-shipment.ts.
  */
+import { safeLink } from './safeUrl';
+
 export interface Carrier {
   id: string;
   name: string;
@@ -24,13 +26,14 @@ export const CARRIERS: Carrier[] = [
 export const carrierName = (id: string | null | undefined): string =>
   CARRIERS.find((c) => c.id === id)?.name ?? (id ?? '');
 
-/** Best tracking URL for a shipment: manual override, else carrier deep-link. */
+/** Best tracking URL for a shipment: manual override if it is a web link, else carrier deep-link. */
 export function trackingLink(
   carrier: string | null | undefined,
   tracking: string | null | undefined,
   override?: string | null
 ): string | null {
-  if (override && override.trim()) return override.trim();
+  const custom = safeLink(override);
+  if (custom) return custom;
   if (!tracking) return null;
   const found = CARRIERS.find((c) => c.id === carrier);
   return found?.build ? found.build(tracking.trim()) : null;

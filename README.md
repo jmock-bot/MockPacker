@@ -59,11 +59,12 @@ trip planning.
    4. [`supabase/migrations/004_chat.sql`](supabase/migrations/004_chat.sql) — `chat_messages` table + RLS for per-trip group chat
    5. [`supabase/migrations/005_security_hardening.sql`](supabase/migrations/005_security_hardening.sql) — ownership and role protection, invite expiry, upload limits
    6. [`supabase/migrations/006_membership_chat_realtime.sql`](supabase/migrations/006_membership_chat_realtime.sql) — private invite codes, membership and chat rules, live sync
+   7. [`supabase/migrations/007_link_checks.sql`](supabase/migrations/007_link_checks.sql) — product and tracking links must be web addresses
 
    **Updating an existing project:** deploy the web app first, then run
-   whichever of 005 and 006 you haven't run yet, in order. Both keep existing
-   data. If you re-run an earlier file later, run 005 and then 006 again
-   afterwards.
+   whichever of 005, 006 and 007 you haven't run yet, in order. All three keep
+   existing data, except that 007 clears saved links that aren't web addresses.
+   If you re-run an earlier file later, run 005 and then 006 again afterwards.
 
    If the run finishes with a NOTICE about `storage.objects` policies, your
    project's SQL role can't create storage policies directly. Create them in
@@ -254,7 +255,8 @@ netlify/functions/     product-search, track-shipment, weather;
 public/                manifest.webmanifest, sw.js (offline shell), icons
 supabase/migrations/   001 schema+RLS+storage · 002 demo seed function ·
                        003 trips select-policy fix · 004 chat_messages+RLS ·
-                       005 security hardening · 006 membership/invites/chat+live sync
+                       005 security hardening · 006 membership/invites/chat+live sync · 007 link checks
+build/                 securityHeaders (generates the Content-Security-Policy)
 packages/core/         rules shared with iOS: packing, readiness, chat import,
                        statuses, format, types (src/lib re-exports them)
 apps/ios/              Expo app, with its own dependencies

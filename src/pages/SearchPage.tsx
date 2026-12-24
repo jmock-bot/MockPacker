@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTrip } from '../context/TripContext';
 import { searchProducts, type SearchFilters } from '../lib/searchApi';
 import { money } from '../lib/format';
+import { safeLink } from '../lib/safeUrl';
 import { Button, Card, Chip, EmptyState, Field, MoneyInput, Select, Spinner, TextInput, Warning } from '../components/ui';
 import { ItemFormModal } from '../components/ItemFormModal';
 import { Icon } from '../components/Icon';
@@ -221,9 +222,9 @@ export function SearchPage() {
                     <Button className=" px-2.5 text-caption" onClick={() => startSave(r)}>
                       <Icon name="bag" size={14} /> Add to Bag
                     </Button>
-                    {r.url && (
+                    {safeLink(r.url) && (
                       <a
-                        href={r.url}
+                        href={safeLink(r.url) ?? undefined}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex min-h-[34px] items-center rounded-xl border border-line bg-card px-2.5 text-label font-semibold text-ink"
