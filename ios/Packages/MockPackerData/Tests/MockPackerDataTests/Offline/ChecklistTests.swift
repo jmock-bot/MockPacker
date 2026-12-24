@@ -1,5 +1,6 @@
 import CSQLite
 import Foundation
+import MockPackerContracts
 import XCTest
 
 @testable import MockPackerData
@@ -14,7 +15,8 @@ private let key = ChecklistKey(
 private let item = UUID(uuidString: "33333333-3333-3333-3333-333333333333")!
 private let now = Date(timeIntervalSince1970: 1000)
 private func snapshot(
-  _ scope: ChecklistKey = key, revision: Int64 = 1, packed: Bool = false, role: String = "traveler",
+  _ scope: ChecklistKey = key, revision: Int64 = 1, packed: Bool = false,
+  role: TripRole = .traveler,
   removed: Bool = false
 ) -> ChecklistSnapshot {
   let row = ChecklistItem(
@@ -27,6 +29,7 @@ private actor Server: ChecklistRemote {
   var mode: Mode = .online
   var current = snapshot()
   var requests = [PackingRequest]()
+  var ledger = [UUID: (PackingRequest, ChecklistItem)]()
   var gate: CheckedContinuation<Void, Never>?
   var started: CheckedContinuation<Void, Never>?
   func pauseUntilStarted() async {
@@ -56,10 +59,16 @@ private actor Server: ChecklistRemote {
     if mode == .timeout { throw OfflineError.unavailable }
     if mode == .forbidden { return .forbidden }
     if mode == .conflict { return .conflict }
+    if mode == .revoked { throw OfflineError.revoked }
+    if let (prior, result) = ledger[request.id] {
+      guard prior == request else { throw OfflineError.invalidReply }
+      return .accepted(result)
+    }
     guard let row = current.items.first, row.revision == request.expectedRevision else {
       return .conflict
     }
     current = snapshot(current.key, revision: row.revision + 1, packed: request.value)
+    ledger[request.id] = (request, current.items[0])
     if mode == .lostReply { throw OfflineError.unavailable }
     return .accepted(current.items[0])
   }
@@ -121,9 +130,9 @@ private actor Server: ChecklistRemote {
     let reopened = try await store()
     let durable = try await reopened.state(key)
     XCTAssertEqual(durable?.snapshot.items.first?.revision, 2)
-    await server.replace(snapshot(revision: 1, role: "viewer"))
+    await server.replace(snapshot(revision: 1, role: .viewer))
     let restricted = try await reopened.synchronize(key, with: server)
-    XCTAssertEqual(restricted.snapshot.role, "viewer")
+    XCTAssertEqual(restricted.snapshot.role, .viewer)
     try await expect(.readOnly) { try await reopened.setPacked(false, item: item, in: key) }
   }
   func testLostFinalAcknowledgementReconciles() async throws {
@@ -264,7 +273,7 @@ private actor Server: ChecklistRemote {
   }
   func testRoleDowngrade() async throws {
     let s = try await seeded()
-    await server.replace(snapshot(role: "viewer"))
+    await server.replace(snapshot(role: .viewer))
     let result = try await s.synchronize(key, with: server)
     XCTAssertEqual(result.failed[item], .permission)
     try await expect(.readOnly) { try await s.setPacked(true, item: item, in: key) }
@@ -366,6 +375,47 @@ private actor Server: ChecklistRemote {
     let state = try await s.state(key)
     XCTAssertTrue(state?.pending.isEmpty == true)
     XCTAssertEqual(state?.snapshot.items.first?.packed, false)
+  }
+  func testLogoutBeforeOpeningAfterRestart() async throws {
+    let first = try await seeded()
+    let other = ChecklistKey(user: UUID(), trip: key.trip)
+    try await first.open(other)
+    await server.replace(snapshot(other))
+    try await first.synchronize(other, with: server)
+    let cold: any OfflineChecklistService = try ChecklistStore(directory: directory)
+    try await cold.logout(userID: key.user)
+    let reopened = try await store()
+    let removed = try await reopened.state(for: key)
+    XCTAssertNil(removed)
+    try await reopened.open(other)
+    let retained = try await reopened.state(for: other)
+    XCTAssertNotNil(retained)
+    do {
+      try await reopened.synchronize(key: other)
+      XCTFail()
+    } catch RepositoryError.missingCapability {}
+  }
+  func testRequestLedgerChecksBeforeRevisionAndRejectsChangedPayload() async throws {
+    let id = UUID()
+    let request = PackingRequest(id: id, key: key, item: item, value: true, expectedRevision: 1)
+    await server.use(.lostReply)
+    try await expect(.unavailable) { _ = try await self.server.apply(request) }
+    await server.use(.online)
+    guard case .accepted(let ack) = try await server.apply(request) else { return XCTFail() }
+    XCTAssertEqual(ack.revision, 2)
+    let mismatch = PackingRequest(id: id, key: key, item: item, value: false, expectedRevision: 1)
+    try await expect(.invalidReply) { _ = try await self.server.apply(mismatch) }
+    guard
+      case .conflict = try await server.apply(
+        .init(id: UUID(), key: key, item: item, value: false, expectedRevision: 1))
+    else { return XCTFail() }
+    await server.use(.revoked)
+    try await expect(.revoked) { _ = try await self.server.apply(request) }
+  }
+  func testCorruptOutboxIsNotSilentlyDiscarded() async throws {
+    let s = try await seeded()
+    try sql("UPDATE checklist SET outbox=X'00'")
+    try await expect(.storage) { _ = try await s.state(key) }
   }
   func testNewerSchemaRefused() async throws {
     try sql("PRAGMA user_version=3")

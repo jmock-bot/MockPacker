@@ -1,5 +1,6 @@
 import CSQLite
 import Foundation
+import MockPackerContracts
 
 /// Owned by one ChecklistStore actor. No SQLite handle or borrowed buffer escapes.
 final class ChecklistDatabase {
@@ -85,12 +86,20 @@ final class ChecklistDatabase {
         func read<T: Decodable>(_ index: Int32, _ type: T.Type) throws -> T {
           guard let buffer = sqlite3_column_blob(stmt, index) else { throw OfflineError.storage }
           let data = Data(bytes: buffer, count: Int(sqlite3_column_bytes(stmt, index)))
-          return try JSONDecoder().decode(type, from: data)
+          do { return try JSONDecoder().decode(type, from: data) } catch {
+            throw OfflineError.storage
+          }
         }
         let snapshot = try read(0, ChecklistSnapshot.self)
         guard snapshot.key == scope else { throw OfflineError.wrongScope }
         let queue = sqlite3_column_type(stmt, 1) == SQLITE_NULL ? [] : try read(1, [Pending].self)
         guard queue.allSatisfy({ $0.request.key == scope }) else { throw OfflineError.wrongScope }
+        guard Set(snapshot.items.map(\.id)).count == snapshot.items.count,
+          snapshot.items.allSatisfy({ $0.revision >= 0 }),
+          Set(queue.map { $0.request.id }).count == queue.count,
+          Set(queue.map { $0.request.item }).count == queue.count,
+          queue.allSatisfy({ $0.request.expectedRevision >= 0 && (0...6).contains($0.attempts) })
+        else { throw OfflineError.storage }
         return Cache(snapshot: snapshot, pending: queue)
       default: throw OfflineError.storage
       }

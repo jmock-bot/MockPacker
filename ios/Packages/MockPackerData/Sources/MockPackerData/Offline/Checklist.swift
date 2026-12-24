@@ -1,78 +1,9 @@
 import Foundation
+import MockPackerContracts
 
 public enum OfflineError: Error, Equatable {
   case storage, newerSchema, wrongScope, noSnapshot, missingItem, readOnly, syncInProgress,
     invalidReply, revoked, unavailable
-}
-public struct ChecklistKey: Codable, Equatable, Sendable {
-  public let user: UUID
-  public let trip: UUID
-  public init(user: UUID, trip: UUID) {
-    self.user = user
-    self.trip = trip
-  }
-}
-
-public struct ChecklistItem: Codable, Equatable, Sendable {
-  public let id: UUID
-  public let name: String
-  public let category: String
-  public let quantity: Int
-  public let packed: Bool
-  public let revision: Int64
-  public init(
-    id: UUID, name: String, category: String, quantity: Int, packed: Bool, revision: Int64
-  ) {
-    self.id = id
-    self.name = name
-    self.category = category
-    self.quantity = quantity
-    self.packed = packed
-    self.revision = revision
-  }
-}
-
-public struct ChecklistSnapshot: Codable, Equatable, Sendable {
-  public let key: ChecklistKey
-  public let items: [ChecklistItem]
-  public let role: String
-  public let refreshedAt: Date
-  public init(key: ChecklistKey, items: [ChecklistItem], role: String, refreshedAt: Date) {
-    self.key = key
-    self.items = items
-    self.role = role
-    self.refreshedAt = refreshedAt
-  }
-}
-
-public struct PackingRequest: Codable, Equatable, Sendable {
-  public let id: UUID
-  public let key: ChecklistKey
-  public let item: UUID
-  public let value: Bool
-  public let expectedRevision: Int64
-}
-
-public enum SyncFailure: String, Codable, Sendable {
-  case conflict, removed, permission, retriesExhausted
-}
-public struct ChecklistState: Sendable {
-  public let snapshot: ChecklistSnapshot
-  public let pending: [UUID: Bool]
-  public let failed: [UUID: SyncFailure]
-  public let nextRetry: Date?
-  public func displayedPacked(_ item: ChecklistItem) -> Bool { pending[item.id] ?? item.packed }
-}
-
-/// Only bind after a server operation supports atomic revision checks and request IDs.
-/// The remote must authorize the key for every call, including retries.
-public protocol ChecklistRemote: Sendable {
-  func fetch(_ key: ChecklistKey) async throws -> ChecklistSnapshot
-  func apply(_ request: PackingRequest) async throws -> ApplyResult
-}
-public enum ApplyResult: Sendable {
-  case accepted(ChecklistItem)
-  case conflict, forbidden
 }
 
 struct Pending: Codable {
@@ -91,7 +22,7 @@ struct Pending: Codable {
 struct Cache {
   var snapshot: ChecklistSnapshot
   var pending: [Pending]
-  var writable: Bool { ["owner", "organizer", "traveler"].contains(snapshot.role) }
+  var writable: Bool { [TripRole.owner, .organizer, .traveler].contains(snapshot.role) }
   var state: ChecklistState {
     var values: [UUID: Bool] = [:]
     var failures: [UUID: SyncFailure] = [:]
@@ -123,7 +54,9 @@ struct Cache {
     if item.packed != value { pending.append(Pending(item, value: value, key: snapshot.key)) }
   }
   mutating func refresh(_ fresh: ChecklistSnapshot) throws {
-    guard snapshot.key == fresh.key, Set(fresh.items.map(\.id)).count == fresh.items.count else {
+    guard fresh.items.allSatisfy({ $0.revision >= 0 }), snapshot.key == fresh.key,
+      Set(fresh.items.map(\.id)).count == fresh.items.count
+    else {
       throw OfflineError.invalidReply
     }
     let roleChanged = snapshot.role != fresh.role

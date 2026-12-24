@@ -1,8 +1,24 @@
 import Foundation
+import MockPackerContracts
 import Supabase
 
 /// One store per signed-in application, not per view. Lock before changing sessions.
-public actor ChecklistStore {
+public actor ChecklistStore: OfflineChecklistService {
+  public func state(for key: ChecklistKey) throws -> ChecklistState? { try state(key) }
+  public func setPacked(itemID: UUID, value: Bool, key: ChecklistKey) throws {
+    try setPacked(value, item: itemID, in: key)
+  }
+  public func synchronize(key: ChecklistKey) async throws {
+    try check(key)
+    // Live binding must not fall back to a PATCH or anonymous synthetic success.
+    throw RepositoryError.missingCapability
+  }
+  public func logout(userID: UUID) throws {
+    // Works on cold launch without first selecting a trip. Never lock a different user.
+    if active?.user == userID { lock() }
+    try db.purgeAccount(userID)
+    if accountToPurge == userID { accountToPurge = nil }
+  }
   private let db: ChecklistDatabase
   private var active: ChecklistKey?
   // Cleanup identity only. A lock removes access immediately, not the logout target.
@@ -81,7 +97,7 @@ public actor ChecklistStore {
   /// Foreground sync: verify membership and revisions, process one bounded batch,
   /// then read back the authoritative list. Network errors leave durable work.
   @discardableResult
-  public func synchronize(_ key: ChecklistKey, with remote: any ChecklistRemote, now: Date = Date())
+  func synchronize(_ key: ChecklistKey, with remote: any ChecklistRemote, now: Date = Date())
     async throws -> ChecklistState
   {
     try check(key)
@@ -96,7 +112,9 @@ public actor ChecklistStore {
       try reconcile(fresh, key)
       let batch = try db.load(key)?.pending ?? []
       var sent = false
-      for change in batch where change.failure == nil && (change.retryAt ?? .distantPast) <= now {
+      for change in batch.lazy.filter({ $0.failure == nil && ($0.retryAt ?? .distantPast) <= now })
+        .prefix(100)
+      {
         try Task.checkCancellation()
         let request = change.request
         let ready = try db.update(key) { cache in
