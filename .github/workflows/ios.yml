@@ -35,6 +35,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Data's offline store links the system SQLite, which the Swift image leaves out.
+      - run: apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev
       # The UI packages need Apple's SDK, so the simulator job builds those.
       - name: Build and test the portable packages
         shell: bash
