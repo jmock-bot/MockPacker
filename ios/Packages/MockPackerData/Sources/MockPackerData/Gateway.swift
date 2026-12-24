@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerContracts
 
 #if canImport(FoundationNetworking)
   import FoundationNetworking
@@ -43,7 +44,9 @@ public actor Gateway {
   let transport: any Transport
   private var active: Scope?
   private var generation = UUID()
-  var weatherCache: [URL: (Date, [Forecast])] = [:]
+  var weatherCache: [URL: (Date, [WeatherDay])] = [:]
+  var nextSearch: ContinuousClock.Instant?
+  var signedCache: [String: (Date, URL)] = [:]
   var listener: Task<Void, Never>?
   var sending = Set<String>()
   private var renewal: (id: UUID, task: Task<Void, Error>)?
@@ -66,6 +69,8 @@ public actor Gateway {
     generation = UUID()
     active = nil
     weatherCache.removeAll()
+    signedCache.removeAll()
+    nextSearch = nil
   }
   public func activate(trip: UUID? = nil) async throws -> Scope {
     invalidate()
@@ -130,7 +135,10 @@ public actor Gateway {
       (data, status) = try await transport.send(req)
       try await validate(scope)
     }
-    if status == 401 || status == 403 { throw ServiceError.accessDenied }
+    if status == 401 || status == 403 {
+      signedCache.removeAll()
+      throw ServiceError.accessDenied
+    }
     if status == 404 && path.contains("/rpc/") { throw ServiceError.missingCapability }
     if status == 400 && path.hasSuffix("/redeem_trip_invite") {
       struct Failure: Decodable { let message: String }

@@ -265,13 +265,32 @@ private actor Fake: Transport, SessionProvider {
     ])
     for _ in 0..<2 {
       let days = try await api.weather(
-        lat: 1, lon: 2, start: "2027-01-01", end: "2027-01-01", in: s)
+        lat: 1, lon: 2, start: "2027-01-01", end: "2027-01-01", in: s,
+        now: Date(timeIntervalSince1970: 1_798_761_600))
       XCTAssertEqual(days.count, 1)
       XCTAssertNil(days.first?.tMin)
       XCTAssertNil(days.first?.precipProb)
     }
     let count = await f.requests.count
     XCTAssertEqual(count, 1)
+  }
+  func testForecastClampsPadsAndPreservesZero() async throws {
+    let (api, s, f) = try await setup([
+      (#"{"ok":true,"data":{"daily":{"time":["2027-03-14"],"temperature_2m_min":[0]}}}"#, 200)
+    ])
+    let now = ISO8601DateFormatter().date(from: "2027-03-01T06:00:00Z")!
+    let remote = try await api.weather(
+      lat: 1, lon: 2, start: "2099-01-01", end: "2099-01-03", in: s, now: now)
+    XCTAssertEqual(remote.count, 3)
+    XCTAssertTrue(remote.allSatisfy { $0.facts.tMin == nil })
+    let days = try await api.weather(
+      lat: 1, lon: 2, start: "2027-03-13", end: "2027-03-18", in: s, now: now)
+    XCTAssertEqual(days.count, 6)
+    XCTAssertEqual(days[1].facts.tMin, 0)
+    XCTAssertNil(days.last?.facts.tMin)
+    let requests = await f.requests
+    XCTAssertEqual(requests.count, 1)
+    XCTAssertTrue(requests[0].url!.absoluteString.contains("end=2027-03-16"))
   }
   func testPrivatePhotos() async throws {
     let path = trip.uuidString + "/a.jpg"
@@ -289,6 +308,68 @@ private actor Fake: Transport, SessionProvider {
     try PhotoPolicy.check(15_728_640, "image/jpeg")
     XCTAssertThrowsError(try PhotoPolicy.check(15_728_641, "image/jpeg"))
     XCTAssertThrowsError(try PhotoPolicy.check(10, "text/plain"))
+  }
+  func testSignedCacheRenewsAndRevocationLocksScope() async throws {
+    let path = trip.uuidString + "/a.jpg"
+    let member = (#"[{"role":"traveler"}]"#, 200)
+    let signed = ("{\"signedURL\":\"/object/sign/trip-photos/\(path)?token=fixture\"}", 200)
+    let (api, s, f) = try await setup([member, signed, member, member, signed, ("[]", 200)])
+    let now = Date()
+    for delta in [0.0, 1.0, 841.0] {
+      _ = try await api.privateURL(path: path, in: s, now: now.addingTimeInterval(delta))
+    }
+    let signs = await f.requests.filter { $0.httpMethod == "POST" }.count
+    XCTAssertEqual(signs, 2)
+    try await error(.accessDenied) { _ = try await api.privateURL(path: path, in: s) }
+    try await error(.staleScope) { _ = try await api.privateURL(path: path, in: s) }
+    let empty = await api.signedCache.isEmpty
+    XCTAssertTrue(empty)
+  }
+  func testProviderErrorsAndMalformedDates() async throws {
+    let (api, s, f) = try await setup([
+      ("", 403), ("", 429), ("", 503),
+      (#"{"ok":true,"data":{"daily":{"time":["2027-01-01","2027-01-01"]}}}"#, 200),
+    ])
+    for expected in [ServiceError.accessDenied, .http(429), .http(503), .invalidResponse] {
+      try await error(expected) {
+        _ = try await api.weather(
+          lat: 0, lon: 0, start: "2027-01-01", end: "2027-01-01", in: s,
+          now: Date(timeIntervalSince1970: 1_798_761_600))
+      }
+    }
+    let count = await f.requests.count
+    XCTAssertEqual(count, 4)
+  }
+  func testDeleteMissedEventAndAuthoritativeReconciliation() async throws {
+    let row = try row("PackingItem", tripID: trip, id: id)
+    let (api, s, f) = try await setup([("[\(row)]", 200), ("[]", 200), ("[]", 200)])
+    let repo = NativeRepositories(gateway: api, scope: s)
+    let scope = TripScope(userID: s.user, tripID: trip)
+    let batch = ChangeBatch()
+    let clock = ContinuousClock()
+    let start = clock.now
+    for _ in 0..<120 { await batch.record(.packing) }
+    await batch.recordDelete(.packing)
+    var visible = [PackingItem]()
+    for table in await batch.drain() where table == .packing {
+      visible = try await repo.packingItems(in: scope, page: PageRequest())
+    }
+    XCTAssertEqual(visible.count, 1)
+    await batch.reconnect()
+    for table in await batch.drain() where table == .packing {
+      visible = try await repo.packingItems(in: scope, page: PageRequest())
+    }
+    XCTAssertTrue(visible.isEmpty)
+    let count = await f.requests.count
+    XCTAssertEqual(count, 2)
+    print(
+      "fixture: 120 changes + delete + reconnect, \(count) packing reads in \(start.duration(to:clock.now))"
+    )
+    try await error(.accessDenied) { _ = try await api.verifyMembership(in: s) }
+    do {
+      _ = try await repo.packingItems(in: scope, page: PageRequest())
+      XCTFail()
+    } catch RepositoryError.staleScope {}
   }
   func testBurstAndReconnect() async {
     let batch = ChangeBatch()
