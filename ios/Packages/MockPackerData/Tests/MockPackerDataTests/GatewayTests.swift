@@ -28,7 +28,7 @@ private actor Fake: Transport, SessionProvider {
   private func setup(_ replies: [(String, Int)]) async throws -> (Gateway, Scope, Fake) {
     let fake = Fake(replies)
     let env = try Environment(
-      project: URL(string: "https://project.invalid")!,
+      project: URL(string: "https://mp-test-fixture.supabase.co")!,
       netlify: URL(string: "https://site.invalid")!, publishableKey: "sb_publishable_test")
     let api = Gateway(environment: env, auth: fake, transport: fake)
     return (api, try await api.activate(trip: trip), fake)
@@ -171,7 +171,7 @@ private actor Fake: Transport, SessionProvider {
       ("{\"signedURL\":\"https://other.invalid\"}", 200),
     ])
     let signed = try await api.signedPhoto(path: path, in: s)
-    XCTAssertEqual(signed.host, "project.invalid")
+    XCTAssertEqual(signed.host, "mp-test-fixture.supabase.co")
     XCTAssertEqual(signed.path, "/storage/v1/object/sign/trip-photos/" + path)
     try await error(.invalidInput) {
       _ = try await api.signedPhoto(path: "\(trip)/../b.jpg", in: s)
