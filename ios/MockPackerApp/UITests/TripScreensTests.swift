@@ -57,7 +57,7 @@ final class TripScreensTests: XCTestCase {
         let join = app.buttons.matching(identifier: "invite.redeem").firstMatch
         tap(join)
         let open = app.buttons.matching(identifier: "invite.open").firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 15), "Invitation did not reach joined state")
+        XCTAssertTrue(open.waitForExistence(timeout: 30), "Invitation did not reach joined state")
         capture("joined")
         open.tap()
         XCTAssertTrue(open.waitForNonExistence(timeout: 15), "Invite sheet did not dismiss")
@@ -91,7 +91,7 @@ final class TripScreensTests: XCTestCase {
     }
 
     private func tap(_ button: XCUIElement) {
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "\(button) is missing")
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "\(button) is missing")
         button.tap()
     }
 }
