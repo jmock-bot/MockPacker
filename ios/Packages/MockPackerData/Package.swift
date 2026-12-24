@@ -10,11 +10,10 @@ let package = Package(
     .package(url: "https://github.com/supabase/supabase-swift.git", exact: "2.56.0"),
   ],
   targets: [
-    .systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]),
     .target(
       name: "MockPackerData",
       dependencies: [
-        "CSQLite", "MockPackerContracts", "MockPackerCore",
+        "MockPackerContracts", "MockPackerCore",
         .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "Supabase", package: "supabase-swift"),
       ]),
@@ -22,3 +21,7 @@ let package = Package(
       name: "MockPackerDataTests",
       dependencies: ["MockPackerData", "MockPackerContracts", "MockPackerCore"]),
   ])
+
+// The offline increment adds only the system SQLite binding to the shared Data target.
+package.targets.append(.systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]))
+package.targets.first { $0.name == "MockPackerData" }!.dependencies.append("CSQLite")
