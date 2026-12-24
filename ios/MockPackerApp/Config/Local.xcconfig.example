@@ -1,0 +1,12 @@
+// Copy to Local.xcconfig. Git ignores the copy. Leave out what you don't need.
+
+// To install on your own iPhone:
+// DEVELOPMENT_TEAM = your team ID
+// With a free Apple ID, also use a different bundle ID. Signing with the real one
+// would reserve it for your personal team and block the App Store team from using it.
+// MP_BUNDLE_ID = com.mockpacker.app.yourname
+
+// To use a staging Supabase project (never production). Host only, without https://
+// MP_ENVIRONMENT = staging
+// MP_SUPABASE_HOST = your-staging-ref.supabase.co
+// MP_SUPABASE_PUBLISHABLE_KEY = sb_publishable_...
