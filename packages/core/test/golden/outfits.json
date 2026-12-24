@@ -1,0 +1,71 @@
+{
+  "plain": {
+    "headline": "Casual and comfortable",
+    "pieces": [
+      "Comfortable top + bottoms",
+      "Walking shoes"
+    ],
+    "notes": []
+  },
+  "themed": {
+    "headline": "Theme day: All-White",
+    "pieces": [
+      "Palette: white, cream",
+      "Resort wear",
+      "Rain jacket or umbrella"
+    ],
+    "notes": [
+      "Accessories: Tan sandals",
+      "Forecast 70–88°F",
+      "Hot afternoon — light, breathable fabrics",
+      "Windy — skip loose hats and light skirts",
+      "Mostly outdoors — sunscreen before you head out",
+      "Already planned on other days: White shirt, Chinos, Sandals"
+    ]
+  },
+  "formal": {
+    "headline": "Formal evening",
+    "pieces": [
+      "Suit or formal dress",
+      "Dress shoes",
+      "Light layer for indoors",
+      "Warm layer for the morning/evening"
+    ],
+    "notes": [
+      "Forecast 50–65°F"
+    ]
+  },
+  "business": {
+    "headline": "Business ready",
+    "pieces": [
+      "Business attire",
+      "Comfortable dress shoes"
+    ],
+    "notes": []
+  },
+  "beach": {
+    "headline": "Swim + sun day",
+    "pieces": [
+      "Swimsuit + cover-up",
+      "Sandals",
+      "Hat + sunglasses"
+    ],
+    "notes": [
+      "Forecast 75–92°F",
+      "Hot afternoon — light, breathable fabrics",
+      "Mostly outdoors — sunscreen before you head out"
+    ]
+  },
+  "activeSightseeing": {
+    "headline": "Built to move",
+    "pieces": [
+      "Athletic wear",
+      "Supportive sneakers"
+    ],
+    "notes": [
+      "Forecast 60–70°F",
+      "Mostly outdoors — sunscreen before you head out",
+      "Lots of walking — comfort over fashion for shoes"
+    ]
+  }
+}

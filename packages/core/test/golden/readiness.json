@@ -1,0 +1,128 @@
+{
+  "empty": {
+    "overall": 100,
+    "breakdown": {
+      "packing": 100,
+      "shopping": 100,
+      "shipping": 100,
+      "documents": 100,
+      "outfits": 100,
+      "activityPrep": 100
+    },
+    "alerts": [],
+    "perTraveler": []
+  },
+  "mixed": {
+    "overall": 52,
+    "breakdown": {
+      "packing": 60,
+      "shopping": 83,
+      "shipping": 17,
+      "documents": 50,
+      "outfits": 17,
+      "activityPrep": 50
+    },
+    "alerts": [
+      {
+        "tone": "rose",
+        "text": "Shipment from Nordstrom is delayed — ETA 2027-08-13"
+      },
+      {
+        "tone": "rose",
+        "text": "Shipment from UPS is showing an exception"
+      },
+      {
+        "tone": "rose",
+        "text": "A UPS shipment may not arrive before departure (ETA 2027-08-14)"
+      },
+      {
+        "tone": "amber",
+        "text": "A UPS delivery is cutting it close (ETA 2027-08-12)"
+      },
+      {
+        "tone": "amber",
+        "text": "1 ordered item has no tracking added"
+      }
+    ],
+    "perTraveler": [
+      {
+        "member": {
+          "id": "m1",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m1",
+          "email": null,
+          "role": "owner",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        "packed": 2,
+        "total": 2,
+        "pct": 100
+      },
+      {
+        "member": {
+          "id": "m2",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m2",
+          "email": null,
+          "role": "traveler",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        "packed": 1,
+        "total": 3,
+        "pct": 33
+      }
+    ]
+  },
+  "everythingPacked": {
+    "overall": 100,
+    "breakdown": {
+      "packing": 100,
+      "shopping": 100,
+      "shipping": 100,
+      "documents": 100,
+      "outfits": 100,
+      "activityPrep": 100
+    },
+    "alerts": [],
+    "perTraveler": [
+      {
+        "member": {
+          "id": "m1",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m1",
+          "email": null,
+          "role": "owner",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        "packed": 2,
+        "total": 2,
+        "pct": 100
+      },
+      {
+        "member": {
+          "id": "m2",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m2",
+          "email": null,
+          "role": "traveler",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        "packed": 3,
+        "total": 3,
+        "pct": 100
+      }
+    ]
+  }
+}

@@ -35,7 +35,7 @@ trip planning.
 | --- | --- |
 | **Trip creation** | 5-step wizard: basics (dates, transport, lodging, trip type), destination, travelers, activity picker (25+ activity types with dress code / setting / intensity / equipment), review → generates the packing list. Or skip the wizard and **import a trip from a group chat**: paste the conversation and MockPacker heuristically picks out dates, a destination, travelers (from "Name: message" senders), and mentioned activities — shown as an editable preview before the trip (and its packing list + chat history) is created |
 | **Chat** | Per-trip group chat (`chat_messages`, realtime), reachable from the Home banner, the Trips list, and its own tab. Imported trips arrive with the pasted conversation already seeded in |
-| **Packing engine** | Rule-based generator in `src/lib/packing.ts`: trip length, laundry availability, weather forecast, transport (flight → TSA liquids, boarding passes; car → snacks, chargers), lodging (camping gear, rental laundry), international travel (passport, adapters), activities (beach, ski, golf, hiking, formal, business…), trip type (family → kids' items), last-minute flags |
+| **Packing engine** | Rule-based generator in `packages/core/src/packing.ts`: trip length, laundry availability, weather forecast, transport (flight → TSA liquids, boarding passes; car → snacks, chargers), lodging (camping gear, rental laundry), international travel (passport, adapters), activities (beach, ski, golf, hiking, formal, business…), trip type (family → kids' items), last-minute flags |
 | **Packing checklist** | Grouped by 20 categories, filter by traveler/status, per-traveler progress, quantities, required/optional, duplicate, move category, reassign, notes, product link, price |
 | **The Bag** | Trip inventory (not a checkout cart): Need → Considering → Own → Ordered → Shipped → Delivered, plus Packed. Purchases happen at the retailer via product links |
 | **Daily plans** | A page per trip day: forecast (temp range, rain %, wind), activities with dress codes, group theme, per-traveler **What to Wear** recommendation (weather + activities + dress code + theme + duplicate-outfit avoidance), outfit options with photos, votes, and a "wear this" pick |
@@ -240,7 +240,10 @@ npx netlify dev        # app + functions on one port (recommended)
 npm run dev            # frontend only (product search needs functions)
 ```
 
-Type checking: `npm run typecheck`. Production build: `npm run build`.
+Type checking: `npm run typecheck`. Production build: `npm run build`. Tests for
+the rules shared with iOS: `npm test`.
+
+The iOS app is separate: see [`apps/ios/README.md`](apps/ios/README.md).
 
 ---
 
@@ -254,6 +257,9 @@ supabase/migrations/   001 schema+RLS+storage · 002 demo seed function ·
                        003 trips select-policy fix · 004 chat_messages+RLS ·
                        005 security hardening · 006 membership/invites/chat+live sync · 007 link checks
 build/                 securityHeaders (generates the Content-Security-Policy)
+packages/core/         rules shared with iOS: packing, readiness, chat import,
+                       statuses, format, types (src/lib re-exports them)
+apps/ios/              Expo app, with its own dependencies
 src/
   lib/                 packing (list engine + what-to-wear), readiness (score),
                        weather (Open-Meteo), activities (catalog), statuses,
