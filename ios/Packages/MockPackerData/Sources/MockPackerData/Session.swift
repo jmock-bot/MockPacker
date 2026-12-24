@@ -1,16 +1,21 @@
 import Foundation
 import Supabase
 
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
+
 public enum ServiceError: Error, Equatable {
   case invalidConfiguration, staleScope, invalidInput, invalidResponse, missingCapability,
     accessDenied
   case http(Int)
+  case shipmentSavedBagPending(UUID)
 }
 
 public struct Environment: Sendable {
-  let project: URL, netlify: URL, key: String
-  public init(project: URL, netlify: URL, publishableKey: String) throws {
-    for url in [project, netlify] {
+  let project: URL, netlify: URL?, key: String
+  public init(project: URL, netlify: URL?, publishableKey: String) throws {
+    for url in [project, netlify].compactMap({ $0 }) {
       guard url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil,
         url.query == nil, url.fragment == nil, ["", "/"].contains(url.path)
       else { throw ServiceError.invalidConfiguration }
@@ -19,11 +24,15 @@ public struct Environment: Sendable {
     guard let host = project.host?.lowercased(),
       host.wholeMatch(of: /[a-z0-9-]+\.supabase\.co/) != nil,
       host != "ffvipaaexshkqqsmhvxf.supabase.co", project.port == nil,
-      let site = netlify.host?.lowercased(), !site.hasSuffix("."),
-      !["mockpacker.com", "www.mockpacker.com", "mockpacker.netlify.app"].contains(site),
       publishableKey.wholeMatch(of: /sb_publishable_[A-Za-z0-9_-]+/)
         != nil
     else { throw ServiceError.invalidConfiguration }
+    if let netlify {
+      guard let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
+        !site.hasSuffix(".supabase.co"),
+        !["mockpacker.com", "www.mockpacker.com", "mockpacker.netlify.app"].contains(site)
+      else { throw ServiceError.invalidConfiguration }
+    }
     self.project = project
     self.netlify = netlify
     key = publishableKey
@@ -32,6 +41,10 @@ public struct Environment: Sendable {
 
 protocol SessionProvider: Sendable {
   func credentials() async throws -> (UUID, String)
+  func renew() async throws
+}
+extension SessionProvider {
+  func renew() async throws { throw ServiceError.accessDenied }
 }
 public final class NativeSession: SessionProvider, Sendable {
   let client: SupabaseClient
@@ -46,14 +59,18 @@ public final class NativeSession: SessionProvider, Sendable {
     }
   #endif
 
-  init(environment: Environment, callback: URL, storage: any AuthLocalStorage) {
+  init(
+    environment: Environment, callback: URL, storage: any AuthLocalStorage,
+    transport: URLSession = URLSession(configuration: .ephemeral)
+  ) {
     self.environment = environment
     self.callback = callback
     client = SupabaseClient(
       supabaseURL: environment.project, supabaseKey: environment.key,
       options: .init(
         auth: .init(
-          storage: storage, redirectToURL: callback, flowType: .pkce, autoRefreshToken: true)))
+          storage: storage, redirectToURL: callback, flowType: .pkce, autoRefreshToken: true),
+        global: .init(session: transport)))
   }
   func credentials() async throws -> (UUID, String) {
     let session = try await client.auth.session
@@ -84,6 +101,7 @@ public final class NativeSession: SessionProvider, Sendable {
     _ = try await client.auth.update(user: .init(password: password))
   }
   public func refresh() async throws -> UUID { try await client.auth.refreshSession().user.id }
+  func renew() async throws { _ = try await refresh() }
   public func apple(idToken: String, nonce: String) async throws -> UUID {
     try await client.auth.signInWithIdToken(
       credentials: .init(provider: .apple, idToken: idToken, nonce: nonce)
