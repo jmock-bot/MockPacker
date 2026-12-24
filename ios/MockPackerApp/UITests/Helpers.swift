@@ -2,7 +2,7 @@ import XCTest
 
 extension XCUIApplication {
     @MainActor
-    func signIn() {
+    func signIn(expectHome: Bool = true) {
         let email = textFields["Email"]
         XCTAssertTrue(email.waitForExistence(timeout: 30))
         email.tap()
@@ -10,7 +10,9 @@ extension XCUIApplication {
         let password = secureTextFields["Password"]
         password.tap()
         password.typeText("not-a-real-password\n")
-        XCTAssertTrue(tabBars.buttons["Home"].waitForExistence(timeout: 10))
+        if expectHome {
+            XCTAssertTrue(tabBars.buttons["Home"].waitForExistence(timeout: 10))
+        }
     }
 }
 
