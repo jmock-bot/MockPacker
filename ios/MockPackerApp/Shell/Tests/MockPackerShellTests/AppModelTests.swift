@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerContracts
 import Testing
 @testable import MockPackerShell
 

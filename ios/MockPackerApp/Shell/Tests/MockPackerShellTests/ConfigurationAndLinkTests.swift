@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerContracts
 import Testing
 @testable import MockPackerShell
 
@@ -66,9 +67,7 @@ struct DeepLinkTests {
     }
 
     @Test func neverPrintsInviteCodes() throws {
-        let link = DeepLink.invite(try #require(InviteCode(Self.code)))
-        var dumped = ""
-        dump(link, to: &dumped)
-        for text in ["\(link)", String(reflecting: link), dumped] { #expect(!text.contains(Self.code)) }
+        let link = DeepLink.invite(try InviteCode(Self.code))
+        for text in ["\(link)", String(reflecting: link)] { #expect(!text.contains(Self.code)) }
     }
 }

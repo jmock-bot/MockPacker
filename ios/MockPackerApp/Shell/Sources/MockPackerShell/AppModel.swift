@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerContracts
 import Observation
 
 public enum AppTab: String, Hashable, Sendable, CaseIterable {
