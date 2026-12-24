@@ -8,6 +8,7 @@
 
 		4D5000000000000000000040 /* MockPackerShell in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5000000000000000000030 /* MockPackerShell */; };
 		4D5000000000000000000041 /* MockPackerContracts in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5000000000000000000031 /* MockPackerContracts */; };
+		4D5000000000000000000043 /* MockPackerData in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5000000000000000000033 /* MockPackerData */; };
 		4D5000000000000000000044 /* MockPackerUIStyle in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5000000000000000000034 /* MockPackerUIStyle */; };
 		4D5000000000000000000045 /* MockPackerTripUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5000000000000000000035 /* MockPackerTripUI */; };
 		4D5000000000000000000046 /* MockPackerCollaborationUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5000000000000000000036 /* MockPackerCollaborationUI */; };
@@ -44,6 +45,7 @@
 			files = (
 				4D5000000000000000000040 /* MockPackerShell in Frameworks */,
 				4D5000000000000000000041 /* MockPackerContracts in Frameworks */,
+				4D5000000000000000000043 /* MockPackerData in Frameworks */,
 				4D5000000000000000000044 /* MockPackerUIStyle in Frameworks */,
 				4D5000000000000000000045 /* MockPackerTripUI in Frameworks */,
 				4D5000000000000000000046 /* MockPackerCollaborationUI in Frameworks */,
@@ -107,6 +109,7 @@
 			packageProductDependencies = (
 				4D5000000000000000000030 /* MockPackerShell */,
 				4D5000000000000000000031 /* MockPackerContracts */,
+				4D5000000000000000000033 /* MockPackerData */,
 				4D5000000000000000000034 /* MockPackerUIStyle */,
 				4D5000000000000000000035 /* MockPackerTripUI */,
 				4D5000000000000000000036 /* MockPackerCollaborationUI */,
@@ -161,6 +164,7 @@
 			packageReferences = (
 				4D5000000000000000000020 /* XCLocalSwiftPackageReference "MockPackerShell" */,
 				4D5000000000000000000021 /* XCLocalSwiftPackageReference "MockPackerContracts" */,
+				4D5000000000000000000023 /* XCLocalSwiftPackageReference "MockPackerData" */,
 				4D5000000000000000000024 /* XCLocalSwiftPackageReference "MockPackerUIStyle" */,
 				4D5000000000000000000025 /* XCLocalSwiftPackageReference "MockPackerTripUI" */,
 				4D5000000000000000000026 /* XCLocalSwiftPackageReference "MockPackerCollaborationUI" */,
@@ -349,6 +353,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/MockPackerContracts;
 		};
+		4D5000000000000000000023 /* XCLocalSwiftPackageReference "MockPackerData" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/MockPackerData;
+		};
 		4D5000000000000000000024 /* XCLocalSwiftPackageReference "MockPackerUIStyle" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/MockPackerUIStyle;
@@ -368,6 +376,10 @@
 		4D5000000000000000000031 /* MockPackerContracts */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MockPackerContracts;
+		};
+		4D5000000000000000000033 /* MockPackerData */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MockPackerData;
 		};
 		4D5000000000000000000034 /* MockPackerUIStyle */ = {
 			isa = XCSwiftPackageProductDependency;
