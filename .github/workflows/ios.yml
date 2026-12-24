@@ -72,6 +72,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Start the simulator
+        # Otherwise the first tests compete with its startup work.
+        run: xcrun simctl bootstatus 'iPhone 17' -b
       - name: Build and test
         run: |
           xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
@@ -87,6 +90,11 @@ jobs:
               -destination 'platform=iOS Simulator,name=iPhone 17' \
               -derivedDataPath "$GITHUB_WORKSPACE/ios/MockPackerApp/build" -quiet)
           done
+      - name: Show how long each test took
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results tests --path build/tests.xcresult |
+            jq -r '.. | objects | select(.nodeType == "Test Case") | "\(.result) \(.duration) \(.name)"'
       - name: Explain failed tests
         if: failure()
         # The summary keeps only one failure per test, and an accessibility audit has many.
