@@ -1,6 +1,9 @@
 # ADR 0001: iOS app with Expo and a shared rules package
 
-- Status: platform accepted by the project owner on December 24, 2026. Items under "Still open" are not decided.
+- Status: replaced by [ADR 0002](0002-swiftui-app.md) on December 24, 2026.
+- Correction: this record said the project owner had accepted Expo. They had not;
+  they wanted SwiftUI. The Expo app stays as a reference prototype, and decision 2
+  (shared rules in `packages/core`) still applies to the web app.
 - Backlog: MP-IOS-001, 003, 004
 
 ## Decision

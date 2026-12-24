@@ -1,0 +1,74 @@
+# The native SwiftUI app. Unsigned, so it needs no Apple account and no secrets.
+name: iOS app
+
+on:
+  pull_request:
+    paths: [ios/**, packages/core/test/golden/**, .github/workflows/ios.yml]
+  push:
+    branches: [ios/integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  boundaries:
+    name: Package boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ios/scripts/check_boundaries.py
+
+  packages:
+    name: Portable package tests
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The UI packages need Apple's SDK, so the simulator job builds those.
+      - name: Build and test the portable packages
+        shell: bash
+        run: |
+          set -e
+          for package in ios/MockPackerApp/Shell ios/Packages/MockPacker{Contracts,Core,Data}; do
+            [ -f "$package/Package.swift" ] || continue
+            echo "== $package"
+            if [ -d "$package/Tests" ]; then swift test --package-path "$package"
+            else swift build --package-path "$package"; fi
+          done
+
+  simulator:
+    name: iPhone simulator tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios/MockPackerApp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath build -resultBundlePath build/tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots
+          path: ios/MockPackerApp/build/screenshots
