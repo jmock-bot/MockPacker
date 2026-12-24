@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerCore
 import MockPackerUIStyle
 
 // MARK: - Domain Enums (Aligned to packages/core/src/types.ts & migrations 001–007)
@@ -575,12 +576,10 @@ public struct TripDetailSnapshot: Equatable, Sendable {
     public var shipments: [TripShipmentSummary]
     public var weather: [TripWeatherSummary]
     public var feed: [TripFeedSummary]
-    /// Optional readiness precomputed by `MockPackerCore`; when `nil`, computed locally with identical weights.
-    public var precomputedReadiness: TripReadinessSnapshot?
 
     public init(
         trip: TripSummary,
-        currentUserRole: TripRole = .owner,
+        currentUserRole: TripRole = .viewer,
         currentMemberId: String? = nil,
         members: [TripMemberSummary] = [],
         activities: [TripActivitySummary] = [],
@@ -589,8 +588,7 @@ public struct TripDetailSnapshot: Equatable, Sendable {
         themes: [TripThemeSummary] = [],
         shipments: [TripShipmentSummary] = [],
         weather: [TripWeatherSummary] = [],
-        feed: [TripFeedSummary] = [],
-        precomputedReadiness: TripReadinessSnapshot? = nil
+        feed: [TripFeedSummary] = []
     ) {
         self.trip = trip
         self.currentUserRole = currentUserRole
@@ -603,11 +601,10 @@ public struct TripDetailSnapshot: Equatable, Sendable {
         self.shipments = shipments
         self.weather = weather
         self.feed = feed
-        self.precomputedReadiness = precomputedReadiness
     }
 
     public var readiness: TripReadinessSnapshot {
-        precomputedReadiness ?? TripReadinessPresentation.compute(snapshot: self)
+        TripReadinessPresentation.compute(snapshot: self)
     }
 
     public var tripDays: [String] {
@@ -696,158 +693,54 @@ public enum TripDateFormatting: Sendable {
     public static let invalidLinkMessage = "Enter a full web address starting with https:// or http://."
 }
 
-/// Parity fallback for Trip Readiness when `MockPackerCore` precomputed data isn't injected.
+/// Trip Readiness from `MockPackerCore`, which shares its golden tests with the web app.
 public enum TripReadinessPresentation: Sendable {
-    private static func roundedHalfUp(_ value: Double) -> Int {
-        Int((value + 0.5).rounded(.down))
-    }
-
-    private static func percent(_ done: Int, _ total: Int) -> Int {
-        guard total > 0 else { return 100 }
-        return roundedHalfUp((Double(done) / Double(total)) * 100.0)
+    private struct Traveler: TravelerFacts {
+        let member: TripMemberSummary
+        var id: String { member.id }
+        var role: String { member.role.rawValue }
     }
 
     public static func compute(snapshot: TripDetailSnapshot, now: Date = Date()) -> TripReadinessSnapshot {
-        let items = snapshot.items
-        let shipments = snapshot.shipments
-        let members = snapshot.members
-        let untilDeparture = TripDateFormatting.daysUntil(snapshot.trip.startDate, relativeTo: now) ?? 999
-        var alerts: [ReadinessAlertItem] = []
-
-        let required = items.filter(\.required)
-        let packing = percent(required.filter(\.packed).count, required.count)
-
-        let stillToBuy = items.filter { $0.status.isStillToBuy }
-        let shopping = percent(items.count - stillToBuy.count, items.count)
-
-        let shipping = percent(shipments.filter(\.status.isDelivered).count, shipments.count)
-
-        let docs = items.filter { $0.category == "Travel documents" }
-        let documents = percent(docs.filter(\.packed).count, docs.count)
-
-        var keyDates = Set<String>()
-        for theme in snapshot.themes {
-            if let date = theme.date { keyDates.insert(date) }
-        }
-        for activity in snapshot.activities {
-            if let date = activity.date,
-               activity.dressCode == "formal" || activity.dressCode == "themed" {
-                keyDates.insert(date)
-            }
-        }
-        let outfitSlots = keyDates.count * max(1, members.count)
-        let outfitsChosen = snapshot.outfits.filter { $0.chosen && keyDates.contains($0.date) }.count
-        let outfitScore = percent(min(outfitsChosen, outfitSlots), outfitSlots)
-
-        let actItems = items.filter { $0.activityId != nil }
-        let activityPrep = percent(
-            actItems.filter { $0.packed || $0.status == .own || $0.status == .delivered }.count,
-            actItems.count
+        let result = computeReadiness(
+            startDate: snapshot.trip.startDate,
+            items: snapshot.items.map {
+                ItemFacts(
+                    id: $0.id, member_id: $0.memberId, category: $0.category, required: $0.required,
+                    packed: $0.packed, status: $0.status.rawValue, activity_id: $0.activityId
+                )
+            },
+            shipments: snapshot.shipments.map {
+                ShipmentFacts(
+                    status: $0.status.rawValue, retailer: $0.retailer, carrier: $0.carrier,
+                    eta_date: $0.etaDate, packing_item_id: $0.packingItemId
+                )
+            },
+            outfits: snapshot.outfits.map { OutfitFacts(date: $0.date, chosen: $0.chosen) },
+            themes: snapshot.themes.map { ThemeFacts(name: $0.name, date: $0.date) },
+            // Readiness doesn't use intensity or setting.
+            activities: snapshot.activities.map {
+                ActivityFacts(kind: $0.kind, dress_code: $0.dressCode, intensity: "low", setting: "mixed", date: $0.date)
+            },
+            members: snapshot.members.map(Traveler.init),
+            today: todayIso(now)
         )
-
-        for shipment in shipments {
-            let label = shipment.retailer ?? shipment.carrier.uppercased()
-            if shipment.status.isProblem {
-                let statusWord = shipment.status == .delayed ? "delayed" : "showing an exception"
-                let etaSuffix = shipment.etaDate.map { " — ETA \($0)" } ?? ""
-                alerts.append(
-                    ReadinessAlertItem(
-                        id: "ship-prob-\(shipment.id)",
-                        tone: .danger,
-                        text: "Shipment from \(label) is \(statusWord)\(etaSuffix)"
-                    )
-                )
-            } else if !shipment.status.isDelivered,
-                      let eta = shipment.etaDate,
-                      eta >= snapshot.trip.startDate {
-                alerts.append(
-                    ReadinessAlertItem(
-                        id: "ship-late-\(shipment.id)",
-                        tone: .danger,
-                        text: "A \(label) shipment may not arrive before departure (ETA \(eta))"
-                    )
-                )
-            } else if !shipment.status.isDelivered,
-                      let eta = shipment.etaDate,
-                      (TripDateFormatting.daysUntil(eta, relativeTo: now) ?? 0) >= untilDeparture - 2 {
-                alerts.append(
-                    ReadinessAlertItem(
-                        id: "ship-close-\(shipment.id)",
-                        tone: .warning,
-                        text: "A \(label) delivery is cutting it close (ETA \(eta))"
-                    )
-                )
-            }
-        }
-
-        let trackedItemIds = Set(shipments.compactMap(\.packingItemId))
-        let orderedNoTracking = items.filter { $0.status == .ordered && !trackedItemIds.contains($0.id) }
-        if !orderedNoTracking.isEmpty {
-            let noun = orderedNoTracking.count == 1 ? "item has" : "items have"
-            alerts.append(
-                ReadinessAlertItem(
-                    id: "ordered-no-tracking",
-                    tone: .warning,
-                    text: "\(orderedNoTracking.count) ordered \(noun) no tracking added"
-                )
-            )
-        }
-
-        if !stillToBuy.isEmpty && untilDeparture <= 7 {
-            let noun = stillToBuy.count == 1 ? "item" : "items"
-            let dayWord = untilDeparture == 1 ? "day" : "days"
-            alerts.append(
-                ReadinessAlertItem(
-                    id: "buy-soon",
-                    tone: untilDeparture <= 3 ? .danger : .warning,
-                    text: "\(stillToBuy.count) \(noun) still need to be bought and departure is \(untilDeparture) \(dayWord) away"
-                )
-            )
-        }
-
-        if !docs.isEmpty && documents < 100 && untilDeparture <= 5 {
-            alerts.append(
-                ReadinessAlertItem(
-                    id: "docs-unpacked",
-                    tone: .warning,
-                    text: "Travel documents are not all packed yet"
-                )
-            )
-        }
-
-        let perTraveler = members
-            .filter { $0.role != .viewer }
-            .map { member -> TravelerPackingProgress in
-                let mine = items.filter { $0.memberId == member.id }
-                let packedCount = mine.filter(\.packed).count
-                return TravelerPackingProgress(
-                    member: member,
-                    packed: packedCount,
-                    total: mine.count,
-                    percent: percent(packedCount, mine.count)
-                )
-            }
-
-        let weighted =
-            Double(packing) * 0.35 +
-            Double(shopping) * 0.20 +
-            Double(shipping) * 0.15 +
-            Double(documents) * 0.10 +
-            Double(outfitScore) * 0.10 +
-            Double(activityPrep) * 0.10
-
         return TripReadinessSnapshot(
-            overall: max(0, min(100, roundedHalfUp(weighted))),
+            overall: result.overall,
             breakdown: TripReadinessBreakdown(
-                packing: packing,
-                shopping: shopping,
-                shipping: shipping,
-                documents: documents,
-                outfits: outfitScore,
-                activityPrep: activityPrep
+                packing: result.breakdown.packing,
+                shopping: result.breakdown.shopping,
+                shipping: result.breakdown.shipping,
+                documents: result.breakdown.documents,
+                outfits: result.breakdown.outfits,
+                activityPrep: result.breakdown.activityPrep
             ),
-            alerts: alerts,
-            perTraveler: perTraveler
+            alerts: result.alerts.enumerated().map { index, alert in
+                ReadinessAlertItem(id: "alert-\(index)", tone: alert.tone == "rose" ? .danger : .warning, text: alert.text)
+            },
+            perTraveler: result.perTraveler.map {
+                TravelerPackingProgress(member: $0.member.member, packed: $0.packed, total: $0.total, percent: $0.pct)
+            }
         )
     }
 }

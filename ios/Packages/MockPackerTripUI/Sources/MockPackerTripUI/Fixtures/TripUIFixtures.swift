@@ -238,7 +238,7 @@ public actor MockTripDataProvider: TripDataProviding {
 
     private func throwIfFailing() throws {
         if case .failing(let message) = mode {
-            throw NSError(domain: "MockPackerTripUI", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+            throw TripDataError(message)
         }
     }
 
@@ -250,7 +250,7 @@ public actor MockTripDataProvider: TripDataProviding {
     public func fetchTripDetail(tripId: String) async throws -> TripDetailSnapshot {
         try throwIfFailing()
         if let found = details[tripId] { return found }
-        throw NSError(domain: "MockPackerTripUI", code: 404, userInfo: [NSLocalizedDescriptionKey: "Trip not found."])
+        throw TripDataError("Trip not found.")
     }
 
     public func seedDemoTrip() async throws -> TripSummary {
@@ -272,7 +272,7 @@ public actor MockTripDataProvider: TripDataProviding {
     public func redeemInvite(code: String) async throws -> TripSummary {
         try throwIfFailing()
         if code.lowercased() == "invalid" {
-            throw NSError(domain: "MockPackerTripUI", code: 400, userInfo: [NSLocalizedDescriptionKey: "That invitation code is not valid."])
+            throw TripDataError("That invitation code is not valid.")
         }
         return try await seedDemoTrip()
     }
@@ -306,7 +306,7 @@ public actor MockTripDataProvider: TripDataProviding {
         guard var snapshot = details[tripId],
               let idx = snapshot.items.firstIndex(where: { $0.id == itemId })
         else {
-            throw NSError(domain: "MockPackerTripUI", code: 404, userInfo: [NSLocalizedDescriptionKey: "Item not found."])
+            throw TripDataError("Item not found.")
         }
         var updated = snapshot.items[idx]
         updated.name = draft.name
@@ -341,7 +341,7 @@ public actor MockTripDataProvider: TripDataProviding {
         guard var snapshot = details[tripId],
               let source = snapshot.items.first(where: { $0.id == itemId })
         else {
-            throw NSError(domain: "MockPackerTripUI", code: 404, userInfo: [NSLocalizedDescriptionKey: "Item not found."])
+            throw TripDataError("Item not found.")
         }
         let copy = PackingItemModel(
             id: UUID().uuidString,

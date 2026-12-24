@@ -28,7 +28,7 @@ When `MockPackerContracts` (#14) and `MockPackerData` (#22) land on `ios/integra
 struct LiveTripDataProvider: TripDataProviding {
     // Inject Perplexity's repository / offline queue + MockPackerCore readiness engine
     // Map MockPackerContracts DTOs -> TripSummary, TripDetailSnapshot, PackingItemModel
-    // Pass precomputedReadiness from MockPackerCore so both web and iOS share golden parity.
+    // Throw TripDataError with wording for the person. Other errors show a general message.
 }
 ```
 
@@ -55,8 +55,11 @@ Per Issue #18, this work was authored in the Antigravity Linux environment where
    - Open `MockPackerUIStylePreviews.swift`, `TripsListView.swift`, `TripHomeView.swift`, `PackingListView.swift`, `PackingItemEditorSheet.swift`, and `TripUIPreviewCatalog.swift`.
    - Verify Light, Dark, Reduce Transparency, Reduce Motion, and `.accessibility3` previews.
    - Run Xcode Accessibility Inspector / `performAccessibilityAudit()` on Home, Packing, and Trips.
-3. **Readiness & Packing Parity:**
-   - Verify `TripReadinessPresentation` matches `MockPackerCore`'s golden test values (or pass `precomputedReadiness` directly from `MockPackerCore`).
+3. **Readiness:** comes from `MockPackerCore`, whose golden tests cover it.
+
+## Not supported yet
+- **Offline checkmarks:** refused with a message until the saved queue (#21) is connected.
+- **Field-only edits:** changing a quantity or status sends the whole item, so it can overwrite someone else's edit to another field.
 
 ---
 
