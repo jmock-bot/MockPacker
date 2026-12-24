@@ -5,6 +5,8 @@ import Supabase
 public actor ChecklistStore {
   private let db: ChecklistDatabase
   private var active: ChecklistKey?
+  // Cleanup identity only. A lock removes access immediately, not the logout target.
+  private var accountToPurge: UUID?
   private var session: NativeSession?
   private var generation = UUID()
   private var syncing = false
@@ -23,6 +25,7 @@ public actor ChecklistStore {
   @discardableResult
   func open(_ key: ChecklistKey) throws -> ChecklistKey {
     lock()
+    accountToPurge = key.user
     active = key
     return key
   }
@@ -33,9 +36,11 @@ public actor ChecklistStore {
     syncing = false
   }
   public func logout() throws {
-    let user = active?.user
     lock()
-    if let user { try db.purgeAccount(user) }
+    guard let user = accountToPurge else { return }
+    try db.purgeAccount(user)
+    // A failed delete must still be retryable while locked.
+    accountToPurge = nil
   }
   public func revoke(_ key: ChecklistKey) throws {
     if active == key { lock() }

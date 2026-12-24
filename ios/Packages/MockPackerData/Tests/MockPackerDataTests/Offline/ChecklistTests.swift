@@ -69,6 +69,89 @@ private actor Server: ChecklistRemote {
   private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
     UUID().uuidString)
   private let server = Server()
+
+  func testLockThenLogoutPurgesAllTripsForOnlyThatAccount() async throws {
+    let s = try await seeded()
+    let otherTrip = ChecklistKey(user: key.user, trip: UUID())
+    let otherUser = ChecklistKey(user: UUID(), trip: key.trip)
+    for scope in [otherUser, otherTrip] {
+      try await s.open(scope)
+      await server.replace(snapshot(scope))
+      try await s.synchronize(scope, with: server)
+      try await s.setPacked(true, item: item, in: scope)
+    }
+    await s.lock()
+    await s.lock()
+    try await expect(.wrongScope) { _ = try await s.state(otherTrip) }
+    try await s.logout()
+    try await s.logout()
+    for scope in [key, otherTrip] {
+      let reopened = try await store(scope)
+      let state = try await reopened.state(scope)
+      XCTAssertNil(state)
+    }
+    let other = try await store(otherUser)
+    let retained = try await other.state(otherUser)
+    XCTAssertEqual(retained?.pending[item], true)
+  }
+
+  func testLogoutCanRetryFailedPurgeWhileLocked() async throws {
+    let s = try await seeded()
+    try sql(
+      "CREATE TRIGGER fail_delete BEFORE DELETE ON checklist BEGIN SELECT RAISE(ABORT,'test'); END;"
+    )
+    await s.lock()
+    try await expect(.storage) { try await s.logout() }
+    try await expect(.wrongScope) { _ = try await s.state(key) }
+    try sql("DROP TRIGGER fail_delete")
+    try await s.logout()
+    let reopened = try await store()
+    let state = try await reopened.state(key)
+    XCTAssertNil(state)
+  }
+
+  func testOlderSnapshotCannotRollBackConfirmedEdit() async throws {
+    let s = try await seeded()
+    let confirmed = try await s.synchronize(key, with: server)
+    XCTAssertEqual(confirmed.snapshot.items.first?.revision, 2)
+    await server.replace(snapshot(revision: 1, packed: false))
+    let next = try await s.synchronize(key, with: server)
+    XCTAssertEqual(next.snapshot.items.first?.revision, 2)
+    XCTAssertEqual(next.snapshot.items.first?.packed, true)
+    let reopened = try await store()
+    let durable = try await reopened.state(key)
+    XCTAssertEqual(durable?.snapshot.items.first?.revision, 2)
+    await server.replace(snapshot(revision: 1, role: "viewer"))
+    let restricted = try await reopened.synchronize(key, with: server)
+    XCTAssertEqual(restricted.snapshot.role, "viewer")
+    try await expect(.readOnly) { try await reopened.setPacked(false, item: item, in: key) }
+  }
+  func testLostFinalAcknowledgementReconciles() async throws {
+    let s = try await seeded()
+    for n in 0..<6 {
+      await server.use(n == 5 ? .lostReply : .timeout)
+      try await expect(.unavailable) {
+        try await s.synchronize(key, with: self.server, now: now.addingTimeInterval(Double(n * 90)))
+      }
+    }
+    await server.use(.online)
+    let state = try await s.synchronize(key, with: server)
+    XCTAssertTrue(state.snapshot.items[0].packed)
+    XCTAssertNil(state.failed[item])
+  }
+  func testUndoAfterTimeoutDoesNotResendSupersededValue() async throws {
+    let s = try await seeded()
+    await server.use(.timeout)
+    try await expect(.unavailable) { try await s.synchronize(key, with: self.server, now: now) }
+    try await s.setPacked(false, item: item, in: key)
+    await server.use(.online)
+    let state = try await s.synchronize(key, with: server, now: now.addingTimeInterval(10))
+    XCTAssertFalse(state.snapshot.items[0].packed)
+    XCTAssertTrue(state.pending.isEmpty)
+    let sent = await server.requests
+    XCTAssertEqual(sent.count, 1)
+  }
+
   private func store(_ scope: ChecklistKey = key) async throws -> ChecklistStore {
     let s = try ChecklistStore(directory: directory)
     try await s.open(scope)

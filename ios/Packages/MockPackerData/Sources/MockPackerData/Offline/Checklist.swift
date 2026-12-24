@@ -127,8 +127,15 @@ struct Cache {
       throw OfflineError.invalidReply
     }
     let roleChanged = snapshot.role != fresh.role
-    snapshot = fresh
-    let rows = Dictionary(uniqueKeysWithValues: fresh.items.map { ($0.id, $0) })
+    // A delayed read must not roll back an acknowledged edit. Only keep newer
+    // versions of rows still present; absence in a complete fetch means removal.
+    let previous = Dictionary(uniqueKeysWithValues: snapshot.items.map { ($0.id, $0) })
+    let items = fresh.items.map { row in
+      if let known = previous[row.id], known.revision > row.revision { return known }
+      return row
+    }
+    snapshot = .init(key: fresh.key, items: items, role: fresh.role, refreshedAt: fresh.refreshedAt)
+    let rows = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
     pending = pending.compactMap { change in
       var next = change
       guard writable && !roleChanged else {
@@ -139,13 +146,17 @@ struct Cache {
         next.failure = .removed
         return next
       }
-      guard change.failure == nil else { return change }
-      if row.revision != change.request.expectedRevision {
-        if row.packed == change.desired { return nil }
-        next.failure = .conflict
-      } else if change.attempts == 0 && row.packed == change.desired {
+      // The final retry may have committed even when its response was lost.
+      if change.failure == .retriesExhausted,
+        row.revision > change.request.expectedRevision, row.packed == change.desired
+      {
         return nil
       }
+      guard change.failure == nil else { return change }
+      // This also covers an undo after a timeout: never replay the superseded
+      // request when the server already reflects the latest local intent.
+      if row.packed == change.desired { return nil }
+      if row.revision != change.request.expectedRevision { next.failure = .conflict }
       return next
     }
   }
