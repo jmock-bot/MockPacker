@@ -45,6 +45,8 @@ public actor Gateway {
   private var generation = UUID()
   var weatherCache: [URL: (Date, [Forecast])] = [:]
   var listener: Task<Void, Never>?
+  var sending = Set<String>()
+  private var renewal: (id: UUID, task: Task<Void, Error>)?
 
   public init(session: NativeSession) {
     environment = session.environment
@@ -57,6 +59,8 @@ public actor Gateway {
     self.transport = transport
   }
   public func invalidate() {
+    renewal?.task.cancel()
+    renewal = nil
     listener?.cancel()
     listener = nil
     generation = UUID()
@@ -101,10 +105,43 @@ public actor Gateway {
     if path.hasPrefix("rest/v1/"), method != "GET" {
       req.setValue("return=representation", forHTTPHeaderField: "Prefer")
     }
-    let (data, status) = try await transport.send(req)
-    try await validate(scope)
+    var (data, status) = try await transport.send(req)
+    let current = try await validate(scope)
+    if status == 401 && method == "GET" {
+      if current == token {
+        if renewal == nil {
+          renewal = (
+            UUID(),
+            Task { [auth] in
+              try Task.checkCancellation()
+              try await auth.renew()
+            }
+          )
+        }
+        guard let flight = renewal else { throw ServiceError.accessDenied }
+        defer { if renewal?.id == flight.id { renewal = nil } }
+        do { try await flight.task.value } catch {
+          try Task.checkCancellation()
+          throw ServiceError.accessDenied
+        }
+      }
+      let fresh = try await validate(scope)
+      req.setValue("Bearer " + fresh, forHTTPHeaderField: "Authorization")
+      (data, status) = try await transport.send(req)
+      try await validate(scope)
+    }
     if status == 401 || status == 403 { throw ServiceError.accessDenied }
     if status == 404 && path.contains("/rpc/") { throw ServiceError.missingCapability }
+    if status == 400 && path.hasSuffix("/redeem_trip_invite") {
+      struct Failure: Decodable { let message: String }
+      if let message = try? JSONDecoder().decode(Failure.self, from: data).message {
+        if message.hasPrefix("That invitation has expired") { throw InvitationFailure.expired }
+        if message.hasPrefix("That invitation was already used") { throw InvitationFailure.used }
+        if message.hasPrefix("That invitation code is not valid") {
+          throw InvitationFailure.invalid
+        }
+      }
+    }
     guard (200..<300).contains(status) else { throw ServiceError.http(status) }
     return data
   }
