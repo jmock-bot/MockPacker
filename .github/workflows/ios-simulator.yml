@@ -1,10 +1,8 @@
-# Compiles the real app and starts it on an iPhone simulator. Unsigned, so it
+# Compiles the Expo prototype and starts it on an iPhone simulator. Unsigned, so it
 # needs no Apple account and no secrets.
-name: iOS simulator
+name: Expo prototype on a simulator
 
 on:
-  pull_request:
-    paths: [apps/ios/**, packages/core/**, .github/workflows/ios-simulator.yml]
   workflow_dispatch:
 
 permissions:
