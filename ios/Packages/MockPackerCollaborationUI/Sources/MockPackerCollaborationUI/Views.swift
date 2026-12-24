@@ -751,7 +751,7 @@ public struct ChatView: View {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.title2)
                 }
-                .disabled(model.draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(model.isSending || model.draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityLabel("Send message")
             }
             .padding()
