@@ -33,6 +33,8 @@ public struct NativeRepositories: TripService, PackingService, PlanningService, 
       .accessDenied
     { throw RepositoryError.accessDenied } catch ServiceError.missingCapability {
       throw RepositoryError.missingCapability
+    } catch ServiceError.shipmentSavedBagPending(let id) {
+      throw ServiceError.shipmentSavedBagPending(id)
     } catch ServiceError.http(409) { throw RepositoryError.conflict } catch is DecodingError {
       throw RepositoryError.invalidResponse
     } catch ServiceError.invalidResponse { throw RepositoryError.invalidResponse } catch {

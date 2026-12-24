@@ -19,22 +19,30 @@ public actor NativeAuth: AuthClient {
     self.present = present
   }
   public func data() -> Gateway { gateway }
-  private func perform<T: Sendable>(_ work: @Sendable () async throws -> T) async throws -> T {
+  private func perform<T: Sendable>(
+    installing: Bool = false, _ work: @Sendable () async throws -> T
+  ) async throws -> T {
     try Task.checkCancellation()
     guard !busy, !signingOut else { throw RepositoryError.conflict }
     busy = true
     defer { busy = false }
     let ticket = generation
+    let prior = session.client.auth.currentSession?.accessToken
     do {
       let value = try await work()
-      guard ticket == generation else {
-        try? await session.logout()
-        throw CancellationError()
-      }
+      guard ticket == generation else { throw CancellationError() }
       try Task.checkCancellation()
       return value
     } catch {
       if ticket != generation || error is CancellationError || Task.isCancelled {
+        // Keep the credential transition serialized until cleanup completes.
+        // A cancelled presenter that installed nothing must not erase an old session.
+        if ticket != generation
+          || (installing && session.client.auth.currentSession?.accessToken != prior)
+        {
+          await gateway.invalidate()
+          try await Task { [session] in try await session.logout() }.value
+        }
         throw CancellationError()
       }
       if let safe = error as? RepositoryError { throw safe }
@@ -56,7 +64,7 @@ public actor NativeAuth: AuthClient {
     }
   }
   private func login(_ action: @Sendable () async throws -> UUID) async throws -> SignedInUser {
-    try await perform {
+    try await perform(installing: true) {
       await self.gateway.invalidate()
       let id = try await action()
       guard let user = try await self.session.restoreSession(), user.id == id else {
@@ -77,7 +85,7 @@ public actor NativeAuth: AuthClient {
   public func signUp(email: String, password: String, displayName: String) async throws
     -> SignUpResult
   {
-    try await perform {
+    try await perform(installing: true) {
       await self.gateway.invalidate()
       guard
         let id = try await self.session.signUp(

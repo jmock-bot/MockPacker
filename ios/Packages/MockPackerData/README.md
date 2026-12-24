@@ -4,6 +4,8 @@ Requires Swift 6.1+, iOS 17+, sibling MockPackerCore and real MockPackerContract
 
 ## Composition for Claude and Gemini
 
+Pass nil for Netlify. No hosted provider origin is approved in this revision; only the exact intercepted test project/site pair is accepted. Do not substitute an arbitrary HTTPS host. A missing provider returns manual tracking, unavailable shopping and unknown daily forecasts. After an ambiguous chat send, refetch the newest page and ask the user before a manual retry. In-flight deduplication is not a server receipt.
+
 Inject only approved HTTPS origins, a publishable client key and the exact registered callback into Environment and NativeSession. The Apple initializer uses project-scoped Keychain storage and PKCE. Use one NativeAuth with a provider presenter; call NativeSession.apple with the original nonce, or present googleURL and pass the validated redirect to finish. Cancel presentation on logout. Do not sign in again from the shell when the presenter already exchanged the code.
 
 ```swift
