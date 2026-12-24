@@ -1,10 +1,11 @@
 import Foundation
+import MockPackerContracts
 
 #if canImport(FoundationNetworking)
   import FoundationNetworking
 #endif
 
-public struct Scope: Sendable, Equatable {
+public struct Scope: Sendable, Hashable {
   public let user: UUID
   public let trip: UUID?
   private let generation = UUID()
@@ -43,8 +44,12 @@ public actor Gateway {
   let transport: any Transport
   private var active: Scope?
   private var generation = UUID()
-  var weatherCache: [URL: (Date, [Forecast])] = [:]
+  var weatherCache: [URL: (Date, [WeatherDay])] = [:]
+  var nextSearch: ContinuousClock.Instant?
+  var signedCache: [String: (Date, URL)] = [:]
   var listener: Task<Void, Never>?
+  var sending = [Scope: Set<String>]()
+  private var renewal: (id: UUID, task: Task<Void, Error>)?
 
   public init(session: NativeSession) {
     environment = session.environment
@@ -57,11 +62,16 @@ public actor Gateway {
     self.transport = transport
   }
   public func invalidate() {
+    renewal?.task.cancel()
+    renewal = nil
     listener?.cancel()
     listener = nil
     generation = UUID()
     active = nil
     weatherCache.removeAll()
+    signedCache.removeAll()
+    sending.removeAll()
+    nextSearch = nil
   }
   public func activate(trip: UUID? = nil) async throws -> Scope {
     invalidate()
@@ -88,7 +98,9 @@ public actor Gateway {
   ) async throws -> Data {
     let token = try await validate(scope)
     let netlify = path.hasPrefix("api/")
-    let base = netlify ? environment.netlify : environment.project
+    guard let base = netlify ? environment.netlify : environment.project else {
+      throw ServiceError.missingCapability
+    }
     var url = base.appendingPathComponent(path)
     if !query.isEmpty { url.append(queryItems: query) }
     var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
@@ -101,10 +113,50 @@ public actor Gateway {
     if path.hasPrefix("rest/v1/"), method != "GET" {
       req.setValue("return=representation", forHTTPHeaderField: "Prefer")
     }
-    let (data, status) = try await transport.send(req)
-    try await validate(scope)
-    if status == 401 || status == 403 { throw ServiceError.accessDenied }
+    var (data, status) = try await transport.send(req)
+    let current = try await validate(scope)
+    if status == 401 && method == "GET" {
+      if current == token {
+        if renewal == nil {
+          renewal = (
+            UUID(),
+            Task { [auth] in
+              try Task.checkCancellation()
+              try await auth.renew()
+            }
+          )
+        }
+        guard let flight = renewal else { throw ServiceError.accessDenied }
+        defer { if renewal?.id == flight.id { renewal = nil } }
+        do { try await flight.task.value } catch {
+          try Task.checkCancellation()
+          throw ServiceError.accessDenied
+        }
+      }
+      let fresh = try await validate(scope)
+      req.setValue("Bearer " + fresh, forHTTPHeaderField: "Authorization")
+      (data, status) = try await transport.send(req)
+      try await validate(scope)
+    }
+    if status == 401 {
+      invalidate()
+      throw RepositoryError.unauthenticated
+    }
+    if status == 403 {
+      signedCache.removeAll()
+      throw ServiceError.accessDenied
+    }
     if status == 404 && path.contains("/rpc/") { throw ServiceError.missingCapability }
+    if status == 400 && path.hasSuffix("/redeem_trip_invite") {
+      struct Failure: Decodable { let message: String }
+      if let message = try? JSONDecoder().decode(Failure.self, from: data).message {
+        if message.hasPrefix("That invitation has expired") { throw InvitationFailure.expired }
+        if message.hasPrefix("That invitation was already used") { throw InvitationFailure.used }
+        if message.hasPrefix("That invitation code is not valid") {
+          throw InvitationFailure.invalid
+        }
+      }
+    }
     guard (200..<300).contains(status) else { throw ServiceError.http(status) }
     return data
   }
