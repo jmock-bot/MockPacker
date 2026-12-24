@@ -1,15 +1,16 @@
 # Native backend alpha handoff
 
-Integration 1c7cba7 includes [#46](https://github.com/jmock-bot/MockPacker/pull/46), [#29](https://github.com/jmock-bot/MockPacker/pull/29), [#47](https://github.com/jmock-bot/MockPacker/pull/47) and [#48](https://github.com/jmock-bot/MockPacker/pull/48). Apply [#49](https://github.com/jmock-bot/MockPacker/pull/49) before UI acceptance. Use the shared Contracts already present, not another copy of #33. No Xcode, SQL or provider configuration changes here.
+Integration 3cc9cce includes [#46](https://github.com/jmock-bot/MockPacker/pull/46), [#29](https://github.com/jmock-bot/MockPacker/pull/29), [#47](https://github.com/jmock-bot/MockPacker/pull/47), [#48](https://github.com/jmock-bot/MockPacker/pull/48), [#49](https://github.com/jmock-bot/MockPacker/pull/49) and the final #33 Contracts changes. No Xcode, SQL or provider configuration changes here.
 
 ## Reproduce locally
 
 From the repository root with Git supporting merge-tree --write-tree, Node 22.24, Swift 6.1+ and Linux libsqlite3-dev or the Apple SDK. SwiftPM may download package dependencies. No backend configuration required.
 
 ```bash
-git fetch origin ios/integration ios/perplexity-data-corrections
+git fetch origin ios/integration
 # From this PR, test an archived baseline or override its Data package:
 bash ios/Packages/test-data-stack.sh 1c7cba7
+bash ios/Packages/test-data-stack.sh 3cc9cce
 bash ios/Packages/test-data-stack.sh 1c7cba7 1c7cba7 a595c93 1c7cba7
 # After integration, or pass a path to the combined checkout:
 bash ios/Packages/native-regression.sh /path/to/combined-checkout
@@ -18,6 +19,16 @@ bash ios/Packages/native-regression.sh /path/to/combined-checkout
 The stack script takes base, Contracts, Data and offline commits, in that order. It tests an archive, not the Xcode project. The native script stops on failed boundaries, missing packages, missing offline tests or a nonzero test command. Do not add offline totals to Data twice.
 
 ## Evidence
+
+Full checkout runs with the ae25b55 gate, Swift 6.2.3, Node 22.24.0 and Linux SQLite headers. Boundaries passed and every suite reported zero failures. These are separate runs, not additive. Offline is included in Data.
+
+| Checkout | TS | Weather | Shell | Contracts | Core | Data (offline) | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 42fdd3e after #49 | 52 | 7 | 24 | 10 | 7 | 57 (23) | 157 |
+| 3cc9cce integrated #33 and #34 | 52 | 7 | 24 | 11 | 7 | 57 (23) | 158 |
+| [#51](https://github.com/jmock-bot/MockPacker/pull/51) 29b7181 sample shell | 52 | 7 | 30 | 11 | 7 | 57 (23) | 164 |
+
+The integration workflow now installs SQLite headers. Verify hosted CI independently. Sample shell tests are not Apple screen builds.
 
 Clean archive 1c7cba7, Linux Swift 6.2.3, Node 22.24.0: boundaries passed, 154 portable tests, zero failures. The 120-change, delete and reconnect fixture made two packing reads in 3.19 ms. This measures an injected stream, not Supabase latency.
 
