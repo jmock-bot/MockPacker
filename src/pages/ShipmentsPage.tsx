@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTrip } from '../context/TripContext';
 import { useToast } from '../context/ToastContext';
 import { CARRIERS, carrierName, trackingLink } from '../lib/carriers';
+import { LINK_ERROR, safeLink } from '../lib/safeUrl';
 import { SHIPMENT_STATUSES, SHIPMENT_STATUS_META } from '../lib/statuses';
 import { daysUntil, shortDate } from '../lib/format';
 import { Button, Card, Chip, ConfirmDialog, EmptyState, Field, Modal, SectionTitle, Select, Spinner, TextInput, Warning } from '../components/ui';
@@ -248,6 +249,7 @@ function ShipmentFormModal({
   const [carrier, setCarrier] = useState('ups');
   const [tracking, setTracking] = useState('');
   const [trackingUrl, setTrackingUrl] = useState('');
+  const [linkInvalid, setLinkInvalid] = useState(false);
   const [retailer, setRetailer] = useState('');
   const [orderNumber, setOrderNumber] = useState('');
   const [status, setStatus] = useState<ShipmentStatus>('order_placed');
@@ -264,6 +266,7 @@ function ShipmentFormModal({
     setCarrier(shipment?.carrier ?? 'ups');
     setTracking(shipment?.tracking_number ?? '');
     setTrackingUrl(shipment?.tracking_url ?? '');
+    setLinkInvalid(false);
     setRetailer(shipment?.retailer ?? '');
     setOrderNumber(shipment?.order_number ?? '');
     setStatus(shipment?.status ?? 'order_placed');
@@ -275,12 +278,17 @@ function ShipmentFormModal({
 
   const save = async () => {
     if (busy) return;
+    const link = safeLink(trackingUrl);
+    if (trackingUrl.trim() && !link) {
+      setLinkInvalid(true);
+      return;
+    }
     setBusy(true);
     const res = await saveShipment({
       id: shipment?.id,
       carrier,
       tracking_number: tracking.trim() || null,
-      tracking_url: trackingUrl.trim() || null,
+      tracking_url: link,
       retailer: retailer.trim() || null,
       order_number: orderNumber.trim() || null,
       status,
@@ -357,7 +365,23 @@ function ShipmentFormModal({
           {(id) => <TextInput id={id} value={lastScan} onChange={(e) => setLastScan(e.target.value)} placeholder="e.g. Departed Memphis hub" />}
         </Field>
         <Field label="Tracking link override" hint="Optional — some retailers use their own tracking page.">
-          {(id) => <TextInput id={id} type="url" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} placeholder="https://…" />}
+          {(id) => (
+            <>
+              <TextInput
+                id={id}
+                type="url"
+                value={trackingUrl}
+                onChange={(e) => {
+                  setTrackingUrl(e.target.value);
+                  setLinkInvalid(false);
+                }}
+                placeholder="https://…"
+                aria-invalid={linkInvalid}
+                aria-describedby={linkInvalid ? `${id}-error` : undefined}
+              />
+              {linkInvalid && <p id={`${id}-error`} role="alert" className="text-caption text-danger">{LINK_ERROR}</p>}
+            </>
+          )}
         </Field>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={onClose} disabled={busy}>Cancel</Button>

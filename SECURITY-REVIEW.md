@@ -49,9 +49,17 @@ Migrations take effect only once they have been run against a database.
   sender's identity), and membership that starts only by redeeming an invite. It also
   turns on live sync. It ships with a web app change; deploy that first.
 
-Still outstanding: **MP-04**, **MP-05**, **MP-06**, and **MP-10** to **MP-15**. For
-MP-05, note that a `script-src 'self'` policy will block the inline theme script in
-`index.html`.
+- `007_link_checks.sql` — the database half of **MP-04**.
+
+## What the web app covers
+
+- **MP-04** — links are checked when they are saved and again when they are shown
+  (`src/lib/safeUrl.ts`).
+- **MP-05** — `netlify.toml` sets the fixed security headers, and the build generates
+  the Content-Security-Policy (`build/securityHeaders.ts`). A new outside service has to
+  be added there before the deployed site can use it.
+
+Still outstanding: **MP-06**, and **MP-10** to **MP-15**.
 
 ## Verified sound
 

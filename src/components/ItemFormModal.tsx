@@ -3,6 +3,7 @@ import { useTrip } from '../context/TripContext';
 import { useToast } from '../context/ToastContext';
 import { BAG_STATUSES, BAG_STATUS_META, PACKING_CATEGORIES } from '../lib/statuses';
 import { clampQty, parseMoney } from '../lib/format';
+import { LINK_ERROR, safeLink } from '../lib/safeUrl';
 import { Button, Field, Modal, MoneyInput, Select, Stepper, TextArea, TextInput } from './ui';
 import type { BagStatus, PackingItem } from '../lib/types';
 
@@ -34,6 +35,7 @@ export function ItemFormModal({
   const [activityId, setActivityId] = useState('');
   const [notes, setNotes] = useState('');
   const [productUrl, setProductUrl] = useState('');
+  const [linkInvalid, setLinkInvalid] = useState(false);
   const [store, setStore] = useState('');
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,12 +54,18 @@ export function ItemFormModal({
     setActivityId(src.activity_id ?? '');
     setNotes(src.notes ?? '');
     setProductUrl(src.product_url ?? '');
+    setLinkInvalid(false);
     setStore(src.store ?? '');
     setPrice(src.est_price != null ? String(src.est_price) : '');
   }, [open, item, initial]);
 
   const save = async () => {
     if (!name.trim() || busy) return;
+    const link = safeLink(productUrl);
+    if (productUrl.trim() && !link) {
+      setLinkInvalid(true);
+      return;
+    }
     setBusy(true);
     const payload: Partial<PackingItem> & { name: string } = {
       name: name.trim(),
@@ -70,7 +78,7 @@ export function ItemFormModal({
       day: day || null,
       activity_id: activityId || null,
       notes: notes.trim() || null,
-      product_url: productUrl.trim() || null,
+      product_url: link,
       store: store.trim() || null,
       est_price: parseMoney(price),
       external_image_url: (item ?? initial)?.external_image_url ?? null,
@@ -162,7 +170,23 @@ export function ItemFormModal({
             {(id) => <MoneyInput id={id} value={price} onChange={(e) => setPrice(e.target.value)} />}
           </Field>
           <Field label="Product link">
-            {(id) => <TextInput id={id} type="url" value={productUrl} onChange={(e) => setProductUrl(e.target.value)} placeholder="https://…" />}
+            {(id) => (
+              <>
+                <TextInput
+                  id={id}
+                  type="url"
+                  value={productUrl}
+                  onChange={(e) => {
+                    setProductUrl(e.target.value);
+                    setLinkInvalid(false);
+                  }}
+                  placeholder="https://…"
+                  aria-invalid={linkInvalid}
+                  aria-describedby={linkInvalid ? `${id}-error` : undefined}
+                />
+                {linkInvalid && <p id={`${id}-error`} role="alert" className="text-caption text-danger">{LINK_ERROR}</p>}
+              </>
+            )}
           </Field>
         </div>
         <Field label="Notes">

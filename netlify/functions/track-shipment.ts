@@ -24,7 +24,7 @@ import { authenticateRequest } from './_supabaseAuth';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-content-type-options': 'nosniff' },
   });
 
 const CARRIER_ENV: Record<string, string[]> = {
