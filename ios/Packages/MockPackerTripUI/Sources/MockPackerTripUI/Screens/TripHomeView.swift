@@ -255,6 +255,7 @@ public struct TripHomeView: View {
         }
         .padding(.top, MPSpacing.xs)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("trip.home.summary")
     }
 
     private func readinessCard(readiness: TripReadinessSnapshot) -> some View {
@@ -297,6 +298,10 @@ public struct TripHomeView: View {
                         }
                         MPProgressBar(value: Double(pct), label: "\(label) progress")
                     }
+                    .frame(minHeight: MPSpacing.minTouchTarget)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("\(label) progress"))
+                    .accessibilityValue(Text("\(pct) percent"))
                 }
             }
             .padding(.top, MPSpacing.xs)

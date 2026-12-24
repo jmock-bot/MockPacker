@@ -90,7 +90,6 @@ public struct MPFilterChip: View {
                 if let count {
                     Text("\(count)")
                         .mpFont(.caption, weight: .semibold, monospacedDigits: true)
-                        .opacity(isSelected ? 0.85 : 0.75)
                 }
             }
             .foregroundStyle(isSelected ? MPColors.onAccent : MPColors.inkSoft)
