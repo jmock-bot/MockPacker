@@ -6,6 +6,7 @@ on:
     paths: [ios/**, packages/core/test/golden/**, .github/workflows/ios.yml]
   push:
     branches: [ios/integration]
+    paths: [ios/**, packages/core/**, .github/workflows/ios.yml]
   workflow_dispatch:
 
 permissions:
@@ -51,18 +52,15 @@ jobs:
 
   simulator:
     name: ${{ matrix.name }}
-    # Apple silicon Macs can be so busy that GitHub drops the job, so only the
-    # accessibility audit, which times out on Intel, waits for one.
-    runs-on: ${{ matrix.runner }}
+    # Use the available Intel pool for both jobs, one simulator per runner.
+    runs-on: macos-26-intel
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: iPhone simulator tests
-            runner: macos-26-intel
             tests: -skip-testing:MockPackerAppUITests/AccessibilityTests
           - name: Accessibility audit
-            runner: macos-26
             tests: -only-testing:MockPackerAppUITests/AccessibilityTests
     timeout-minutes: 60
     defaults:
@@ -80,9 +78,9 @@ jobs:
           xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath build -resultBundlePath build/tests.xcresult \
-            ${{ matrix.tests }} CODE_SIGNING_ALLOWED=NO -quiet
+            -parallel-testing-enabled NO ${{ matrix.tests }} CODE_SIGNING_ALLOWED=NO -quiet
       - name: Test the screen packages
-        if: matrix.runner == 'macos-26-intel'
+        if: matrix.name == 'iPhone simulator tests'
         run: |
           for package in MockPacker{TripUI,CollaborationUI}; do
             [ -d "../Packages/$package/Tests" ] || continue
@@ -103,10 +101,10 @@ jobs:
           xcrun xcresulttool get test-results tests --path build/tests.xcresult |
             jq -r '.. | objects | select(.nodeType == "Failure Message") | "failure: " + .name' | sort | uniq -c
       - name: Export screenshots
-        if: always()
+        if: ${{ !cancelled() }}
         run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: screenshots-${{ matrix.runner }}
+          name: screenshots-${{ matrix.name }}
           path: ios/MockPackerApp/build/screenshots
