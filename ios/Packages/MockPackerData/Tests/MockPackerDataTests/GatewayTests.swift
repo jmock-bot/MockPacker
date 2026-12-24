@@ -341,6 +341,27 @@ private actor Fake: Transport, SessionProvider {
       XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer fixture")
     }
   }
+  func testMissingEndpointNeverContactsAProvider() async throws {
+    let fake = Fake([])
+    let env = try Environment(
+      project: URL(string: "https://mp-test-fixture.supabase.co")!, netlify: nil,
+      publishableKey: "sb_publishable_fixture")
+    let api = Gateway(environment: env, auth: fake, transport: fake)
+    let scope = try await api.activate(trip: trip)
+    let key = TripScope(userID: scope.user, tripID: trip)
+    let repo = NativeRepositories(gateway: api, scope: scope)
+    let result = try await repo.search("hat", in: key)
+    XCTAssertEqual(result, .unavailable)
+    let tracking = try await repo.tracking(carrier: "ups", number: "fixture", in: key)
+    XCTAssertEqual(tracking, .manual)
+    let days = try await api.weather(
+      lat: 1, lon: 2, start: "2027-01-01", end: "2027-01-02", in: scope,
+      now: Date(timeIntervalSince1970: 1_798_761_600))
+    XCTAssertEqual(days.count, 2)
+    XCTAssertTrue(days.allSatisfy { $0.code == nil })
+    let requests = await fake.requests
+    XCTAssertTrue(requests.isEmpty)
+  }
   func testCacheAndMissingWeather() async throws {
     let (api, s, f) = try await setup([
       (#"{"ok":true,"data":{"daily":{"time":["2027-01-01"],"temperature_2m_min":[null]}}}"#, 200)

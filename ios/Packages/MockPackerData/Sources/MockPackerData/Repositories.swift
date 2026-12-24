@@ -1,7 +1,7 @@
 import Foundation
 import MockPackerContracts
 
-public enum Resource: String, CaseIterable, Sendable {
+enum Resource: String, CaseIterable, Sendable {
   case trips, profiles
   case members = "trip_members"
   case stops = "trip_stops"

@@ -98,7 +98,9 @@ public actor Gateway {
   ) async throws -> Data {
     let token = try await validate(scope)
     let netlify = path.hasPrefix("api/")
-    let base = netlify ? environment.netlify : environment.project
+    guard let base = netlify ? environment.netlify : environment.project else {
+      throw ServiceError.missingCapability
+    }
     var url = base.appendingPathComponent(path)
     if !query.isEmpty { url.append(queryItems: query) }
     var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)

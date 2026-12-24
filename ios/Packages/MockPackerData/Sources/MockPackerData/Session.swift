@@ -22,12 +22,12 @@ public struct Environment: Sendable {
     "www.mockpacker.com",
     "mockpacker.netlify.app",
   ]
-  let project: URL, netlify: URL, key: String
+  let project: URL, netlify: URL?, key: String
   public init(
-    project: URL, netlify: URL, publishableKey: String,
+    project: URL, netlify: URL?, publishableKey: String,
     allowedNetlifyHosts: Set<String> = Environment.approvedStagingNetlifyHosts
   ) throws {
-    for url in [project, netlify] {
+    for url in [project, netlify].compactMap({ $0 }) {
       guard url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil,
         url.query == nil, url.fragment == nil, ["", "/"].contains(url.path)
       else { throw ServiceError.invalidConfiguration }
@@ -39,13 +39,17 @@ public struct Environment: Sendable {
     guard let host = project.host?.lowercased(),
       host.wholeMatch(of: /[a-z0-9-]+\.supabase\.co/) != nil,
       host != "ffvipaaexshkqqsmhvxf.supabase.co", project.port == nil,
-      let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
-      site != host,
-      !Self.forbiddenProductionHosts.contains(site),
-      allowed.contains(site),
       publishableKey.wholeMatch(of: /sb_publishable_[A-Za-z0-9_-]+/)
         != nil
     else { throw ServiceError.invalidConfiguration }
+    if let netlify {
+      guard let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
+        site != host,
+        !site.hasSuffix(".supabase.co"),
+        !Self.forbiddenProductionHosts.contains(site),
+        allowed.contains(site)
+      else { throw ServiceError.invalidConfiguration }
+    }
     self.project = project
     self.netlify = netlify
     key = publishableKey

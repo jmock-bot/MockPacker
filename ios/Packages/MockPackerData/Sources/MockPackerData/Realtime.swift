@@ -21,7 +21,7 @@ actor ChangeBatch {
 }
 
 extension Gateway {
-  public func verifyMembership(in scope: Scope) async throws -> String {
+  func verifyMembership(in scope: Scope) async throws -> TripRole {
     struct Membership: Decodable { let role: String }
     let query: [URLQueryItem] = [
       .eq("trip_id", try scope.tripID()), .eq("user_id", scope.user.uuidString),
@@ -35,16 +35,17 @@ extension Gateway {
       throw ServiceError.accessDenied
     }
     let rows = try JSONDecoder().decode([Membership].self, from: data)
-    guard rows.count == 1, let member = rows.first, TripRole(rawValue: member.role) != nil else {
+    guard rows.count == 1, let member = rows.first, let role = TripRole(rawValue: member.role)
+    else {
       invalidate()
       throw ServiceError.accessDenied
     }
-    return member.role
+    return role
   }
 
   /// Recreate on foreground. Each emitted table needs an authoritative scoped fetch,
   /// including deletes: never apply untrusted event rows directly.
-  public func changes(in scope: Scope) async throws -> AsyncThrowingStream<Set<Resource>, Error> {
+  func changes(in scope: Scope) async throws -> AsyncThrowingStream<Set<Resource>, Error> {
     let trip = try scope.tripID()
     guard let native = auth as? NativeSession else { throw ServiceError.invalidConfiguration }
     _ = try await verifyMembership(in: scope)
