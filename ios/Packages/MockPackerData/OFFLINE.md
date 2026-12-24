@@ -4,6 +4,8 @@ Proposal for ADR 0002: SQLite via the OS library. Only the Data package links it
 
 ## Shell lifecycle
 
+After a failed purge this store rejects opens until logout(userID:) succeeds. The shell must retain the departing account ID across a process restart until cleanup succeeds. A timed-out edit followed by Undo remains pending on an unchanged revision, even if the checkbox looks correct. Never resend the superseded value. A later incompatible revision becomes a visible conflict requiring user action. Without a ledger lookup an unchanged revision cannot prove final disposition.
+
 - Create one ChecklistStore in an application-support directory scoped to the configured project. Use open(trip:session:) for the locally saved SDK identity. Do not infer membership from that identity. If state is nil, require an authorized online snapshot before edits. Do not share one cache directory across backend projects.
 - Use the shared OfflineChecklistService. Display snapshot.refreshedAt, displayedPacked, pending, failed and nextRetry separately. A committed local intent is not an acknowledged remote edit. Show the authoritative checkbox and the failure when conflicted; require a fresh explicit decision. Deleted rows may still have failures keyed by ID.
 - Public synchronize(key:) returns missingCapability until the reviewed RPC exists. The internal remote overload is only for fixtures. Once available, run bounded batches (100 eligible items) on foreground/reconnect or at nextRetry. Never spin after errors. Use logout(userID:) even before open on cold launch, with the departing SDK user ID, and retry any failed SQLite purge.

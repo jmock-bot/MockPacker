@@ -59,5 +59,7 @@ public protocol OfflineChecklistService: Sendable {
     func state(for key: ChecklistKey) async throws -> ChecklistState?
     func setPacked(itemID: UUID, value: Bool, key: ChecklistKey) async throws
     func synchronize(key: ChecklistKey) async throws
+    /// Clears this person's rows and nobody else's. Must work after a relaunch, before any
+    /// trip was opened.
     func logout(userID: UUID) async throws
 }

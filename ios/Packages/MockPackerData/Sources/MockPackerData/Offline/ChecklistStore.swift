@@ -16,13 +16,18 @@ public actor ChecklistStore: OfflineChecklistService {
   public func logout(userID: UUID) throws {
     // Works on cold launch without first selecting a trip. Never lock a different user.
     if active?.user == userID { lock() }
-    try db.purgeAccount(userID)
+    do { try db.purgeAccount(userID) } catch {
+      blockedPurges.insert(userID)
+      throw error
+    }
+    blockedPurges.remove(userID)
     if accountToPurge == userID { accountToPurge = nil }
   }
   private let db: ChecklistDatabase
   private var active: ChecklistKey?
   // Cleanup identity only. A lock removes access immediately, not the logout target.
   private var accountToPurge: UUID?
+  private var blockedPurges = Set<UUID>()
   private var session: NativeSession?
   private var generation = UUID()
   private var syncing = false
@@ -41,6 +46,7 @@ public actor ChecklistStore: OfflineChecklistService {
   @discardableResult
   func open(_ key: ChecklistKey) throws -> ChecklistKey {
     lock()
+    guard blockedPurges.isEmpty else { throw OfflineError.storage }
     accountToPurge = key.user
     active = key
     return key
@@ -54,9 +60,7 @@ public actor ChecklistStore: OfflineChecklistService {
   public func logout() throws {
     lock()
     guard let user = accountToPurge else { return }
-    try db.purgeAccount(user)
-    // A failed delete must still be retryable while locked.
-    accountToPurge = nil
+    try logout(userID: user)
   }
   public func revoke(_ key: ChecklistKey) throws {
     if active == key { lock() }
@@ -112,9 +116,10 @@ public actor ChecklistStore: OfflineChecklistService {
       try reconcile(fresh, key)
       let batch = try db.load(key)?.pending ?? []
       var sent = false
-      for change in batch.lazy.filter({ $0.failure == nil && ($0.retryAt ?? .distantPast) <= now })
-        .prefix(100)
-      {
+      for change in batch.lazy.filter({
+        $0.failure == nil && $0.desired == $0.request.value && ($0.retryAt ?? .distantPast) <= now
+      })
+      .prefix(100) {
         try Task.checkCancellation()
         let request = change.request
         let ready = try db.update(key) { cache in

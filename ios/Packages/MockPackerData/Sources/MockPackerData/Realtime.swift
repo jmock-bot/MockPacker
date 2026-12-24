@@ -175,32 +175,38 @@ extension NativeRepositories: TripSyncService {
     RealtimeInvalidation, any Error
   > {
     let source = try await checked(scope) { try await api.changes(in: active) }
-    return AsyncThrowingStream { continuation in
-      let task = Task {
-        do {
-          for try await tables in source {
-            try await api.validate(active)
-            for table in tables {
-              guard let resource = TripResource(rawValue: table.rawValue) else { continue }
-              continuation.yield(.init(scope: scope, resource: resource, change: .reconcile))
-            }
-          }
-          continuation.finish()
-        } catch RepositoryError.unauthenticated {
-          continuation.finish(throwing: RepositoryError.unauthenticated)
-        } catch ServiceError.accessDenied {
-          continuation.finish(throwing: RepositoryError.revokedMembership)
-        } catch ServiceError.staleScope {
-          continuation.finish(throwing: RepositoryError.staleScope)
-        } catch {
-          if Task.isCancelled {
-            continuation.finish()
-          } else {
-            continuation.finish(throwing: RepositoryError.unavailable)
-          }
-        }
+    return invalidations(in: scope, source: source)
+  }
+  func invalidations(in scope: TripScope, source: AsyncThrowingStream<Set<Resource>, Error>)
+    -> AsyncThrowingStream<RealtimeInvalidation, Error>
+  {
+    let cursor = InvalidationCursor()
+    // Pull, rather than pumping batches into another queue. The upstream
+    // remains bounded and coalesces while the consumer is doing a fetch.
+    return AsyncThrowingStream(unfolding: {
+      do {
+        guard let resource = try await cursor.next(source) else { return nil }
+        try await api.validate(active)
+        return .init(scope: scope, resource: resource, change: .reconcile)
+      } catch let error as RepositoryError { throw error } catch ServiceError.accessDenied {
+        throw RepositoryError.revokedMembership
+      } catch ServiceError.staleScope {
+        throw RepositoryError.staleScope
+      } catch is CancellationError { throw CancellationError() } catch {
+        throw RepositoryError.unavailable
       }
-      continuation.onTermination = { _ in task.cancel() }
+    })
+  }
+}
+
+private actor InvalidationCursor {
+  private var remaining = Set<TripResource>()
+  func next(_ source: AsyncThrowingStream<Set<Resource>, Error>) async throws -> TripResource? {
+    while remaining.isEmpty {
+      var iterator = source.makeAsyncIterator()
+      guard let batch = try await iterator.next() else { return nil }
+      remaining = Set(batch.compactMap { TripResource(rawValue: $0.rawValue) })
     }
+    return remaining.popFirst()
   }
 }
