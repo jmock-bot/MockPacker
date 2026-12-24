@@ -21,3 +21,7 @@ let package = Package(
       name: "MockPackerDataTests",
       dependencies: ["MockPackerData", "MockPackerContracts", "MockPackerCore"]),
   ])
+
+// The offline increment adds only the system SQLite binding to the shared Data target.
+package.targets.append(.systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]))
+package.targets.first { $0.name == "MockPackerData" }!.dependencies.append("CSQLite")
