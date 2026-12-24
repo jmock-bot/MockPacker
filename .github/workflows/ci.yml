@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, ios/integration]
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
       - run: npm run build
 
   ios:
-    name: iOS types and bundle
+    name: Expo prototype types and bundle
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

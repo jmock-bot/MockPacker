@@ -243,7 +243,7 @@ npm run dev            # frontend only (product search needs functions)
 Type checking: `npm run typecheck`. Production build: `npm run build`. Tests for
 the rules shared with iOS: `npm test`.
 
-The iOS app is separate: see [`apps/ios/README.md`](apps/ios/README.md).
+The iOS app is separate: see [`ios/README.md`](ios/README.md).
 
 ---
 
@@ -259,7 +259,8 @@ supabase/migrations/   001 schema+RLS+storage · 002 demo seed function ·
 build/                 securityHeaders (generates the Content-Security-Policy)
 packages/core/         rules shared with iOS: packing, readiness, chat import,
                        statuses, format, types (src/lib re-exports them)
-apps/ios/              Expo app, with its own dependencies
+ios/                   native SwiftUI app and its Swift packages
+apps/ios/              Expo prototype, kept for reference
 src/
   lib/                 packing (list engine + what-to-wear), readiness (score),
                        weather (Open-Meteo), activities (catalog), statuses,

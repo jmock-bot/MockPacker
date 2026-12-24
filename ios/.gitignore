@@ -1,0 +1,12 @@
+.build/
+build/
+DerivedData/
+xcuserdata/
+*.xcresult
+
+# Signing files must never be committed (this repository is public).
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+Local.xcconfig
