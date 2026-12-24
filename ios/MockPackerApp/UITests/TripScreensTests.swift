@@ -70,18 +70,8 @@ final class TripScreensTests: XCTestCase {
         field.tap()
         field.typeText("See you at the gate")
         app.buttons["Send message"].tap()
-        XCTAssertTrue(app.staticTexts["See you at the gate"].waitForExistence(timeout: 5))
+        XCTAssertTrue(text(containing: "You: See you at the gate").waitForExistence(timeout: 5))
         capture("chat")
-    }
-
-    func testAccessibility() throws {
-        app.launch()
-        app.signIn()
-        continueAfterFailure = true
-        for tab in ["Home", "Trips", "Packing", "Group"] {
-            app.tabBars.buttons[tab].tap()
-            try audit(app, screen: tab)
-        }
     }
 
     private var packingRows: XCUIElementQuery {

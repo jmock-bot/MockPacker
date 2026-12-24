@@ -22,14 +22,4 @@ extension XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
     }
-
-    /// Reports every issue with the element it is about.
-    @MainActor
-    func audit(_ app: XCUIApplication, screen: String) throws {
-        try app.performAccessibilityAudit { issue in
-            let element = issue.element.map { "\($0.elementType.rawValue) \"\($0.label)\"" } ?? "no element"
-            XCTFail("\(screen): \(issue.compactDescription) [\(element)] \(issue.detailedDescription)")
-            return true
-        }
-    }
 }

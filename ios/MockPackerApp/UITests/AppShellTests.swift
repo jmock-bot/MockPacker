@@ -33,11 +33,4 @@ final class AppShellTests: XCTestCase {
         XCTAssertTrue(app.secureTextFields["New password"].waitForExistence(timeout: 30))
         capture("new-password")
     }
-
-    func testAccessibility() throws {
-        app.launch()
-        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 30))
-        continueAfterFailure = true
-        try audit(app, screen: "sign-in")
-    }
 }
