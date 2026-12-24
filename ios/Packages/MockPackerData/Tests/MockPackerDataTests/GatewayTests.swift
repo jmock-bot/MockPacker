@@ -231,6 +231,20 @@ private actor Fake: Transport, SessionProvider {
     XCTAssertTrue(
       req?.url?.path.contains("/trip-photos/" + trip.uuidString.lowercased() + "/") == true)
   }
+  func testStatusOnlyShipmentUsesCommittedLink() async throws {
+    let item = UUID()
+    let ack = #"[{"id":"\#(id)","packing_item_id":"\#(item)"}]"#
+    let (api, s, f) = try await setup([(ack, 200), ("", 403)])
+    let repo = NativeRepositories(gateway: api, scope: s)
+    try await error(.shipmentSavedBagPending(id)) {
+      try await repo.account(s.user) { @Sendable [id] in
+        try await api.update(.shipments, id: id, fields: ["status": "delivered"], in: s)
+      }
+    }
+    let requests = await f.requests
+    XCTAssertEqual(requests.count, 2)
+    XCTAssertTrue(requests.last?.url?.absoluteString.contains(item.uuidString) == true)
+  }
   func testShipmentMapsLinkedItemAndPartialFailure() async throws {
     let item = UUID()
     let ack = "[{\"id\":\"\(id)\"}]"
@@ -473,6 +487,24 @@ private actor Fake: Transport, SessionProvider {
       _ = try await repo.packingItems(in: scope, page: PageRequest())
       XCTFail()
     } catch RepositoryError.staleScope {}
+  }
+  func testSlowConsumerCannotDrainOldScopeAfterSwitch() async throws {
+    let (api, s, _) = try await setup([])
+    let repo = NativeRepositories(gateway: api, scope: s)
+    let key = TripScope(userID: s.user, tripID: trip)
+    let (stream, producer) = AsyncThrowingStream<Set<Resource>, Error>.makeStream(
+      bufferingPolicy: .bufferingNewest(1))
+    var reader = repo.invalidations(in: key, source: stream).makeAsyncIterator()
+    producer.yield(Resource.published)
+    let first = try await reader.next()
+    XCTAssertNotNil(first)
+    for _ in 0..<120 { producer.yield(Resource.published) }
+    _ = try await api.activate(trip: UUID())
+    do {
+      _ = try await reader.next()
+      XCTFail()
+    } catch RepositoryError.staleScope {}
+    producer.finish()
   }
   func testBurstAndReconnect() async {
     let batch = ChangeBatch()

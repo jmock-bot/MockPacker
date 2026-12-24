@@ -16,7 +16,7 @@ private final class MemoryStorage: AuthLocalStorage, @unchecked Sendable {
   func retrieve(key: String) -> Data? { lock.withLock { values[key] } }
   func remove(key: String) { lock.withLock { values[key] = nil } }
 }
-private final class LocalSDK: URLProtocol, @unchecked Sendable {
+private final class LocalSDK: URLProtocol {
   override class func canInit(with request: URLRequest) -> Bool { true }
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
   override func stopLoading() {}
@@ -56,6 +56,21 @@ private final class LocalSDK: URLProtocol, @unchecked Sendable {
     return NativeSession(
       environment: env, callback: URL(string: "mockpacker://auth/callback")!, storage: storage,
       transport: URLSession(configuration: config))
+  }
+  func testCancellationAfterCredentialInstallationClearsStorage() async throws {
+    let session = try Self.fixtureSession()
+    let auth = NativeAuth(session: session) { _, sdk in
+      let id = try await sdk.signIn(email: "a@example.invalid", password: "fixture")
+      withUnsafeCurrentTask { $0?.cancel() }
+      return id
+    }
+    let login = Task { try await auth.signIn(with: .google) }
+    do {
+      _ = try await login.value
+      XCTFail()
+    } catch is CancellationError {}
+    let restored = try await auth.restoreSession()
+    XCTAssertNil(restored)
   }
   func testSDKSignInRestoreProviderCancellationAndLogout() async throws {
     let session = try Self.fixtureSession()

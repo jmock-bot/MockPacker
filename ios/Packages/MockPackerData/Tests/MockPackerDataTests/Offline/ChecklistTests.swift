@@ -111,6 +111,7 @@ private actor Server: ChecklistRemote {
     )
     await s.lock()
     try await expect(.storage) { try await s.logout() }
+    try await expect(.storage) { _ = try await s.open(.init(user: UUID(), trip: UUID())) }
     try await expect(.wrongScope) { _ = try await s.state(key) }
     try sql("DROP TRIGGER fail_delete")
     try await s.logout()
@@ -156,7 +157,13 @@ private actor Server: ChecklistRemote {
     await server.use(.online)
     let state = try await s.synchronize(key, with: server, now: now.addingTimeInterval(10))
     XCTAssertFalse(state.snapshot.items[0].packed)
-    XCTAssertTrue(state.pending.isEmpty)
+    XCTAssertEqual(state.pending[item], false)
+    XCTAssertNil(state.nextRetry)
+    let restarted = try await store()
+    await server.replace(snapshot(revision: 2, packed: true))
+    let late = try await restarted.synchronize(key, with: server, now: now.addingTimeInterval(20))
+    XCTAssertEqual(late.failed[item], .conflict)
+    XCTAssertTrue(late.snapshot.items[0].packed)
     let sent = await server.requests
     XCTAssertEqual(sent.count, 1)
   }
