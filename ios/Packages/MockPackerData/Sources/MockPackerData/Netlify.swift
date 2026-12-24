@@ -1,7 +1,7 @@
 import Foundation
 import MockPackerContracts
 
-public enum Shopping<Product: Sendable>: Sendable {
+enum Shopping<Product: Sendable>: Sendable {
   case unavailable
   case results([Product])
 }
@@ -21,7 +21,7 @@ private struct Response: Decodable {
   }
 }
 extension Gateway {
-  public func search<Product: Decodable & Sendable>(
+  func search<Product: Decodable & Sendable>(
     _ text: String, in scope: Scope, as type: Product.Type
   ) async throws -> Shopping<Product> {
     let data = try await request(
@@ -30,11 +30,13 @@ extension Gateway {
     guard result.ok else { throw ServiceError.invalidResponse }
     return result.configured ? .results(result.results) : .unavailable
   }
-  public func tracking(carrier: String, number: String, in scope: Scope) async throws
+  func tracking(carrier: String, number: String, in scope: Scope) async throws
     -> TrackingAvailability
   {
     struct Result: Decodable { let ok, configured: Bool }
-    guard ["ups", "fedex", "usps", "dhl"].contains(carrier.lowercased()) else {
+    guard environment.netlify != nil,
+      ["ups", "fedex", "usps", "dhl"].contains(carrier.lowercased())
+    else {
       try await validate(scope)
       return .manual
     }
@@ -75,12 +77,12 @@ extension Gateway {
       let byDate = Dictionary(uniqueKeysWithValues: days.map { ($0.date, $0) })
       return dates.map { byDate[$0] ?? WeatherDay(date: $0) }
     }
-    guard lower <= upper else { return padded([]) }
+    guard lower <= upper, let netlify = environment.netlify else { return padded([]) }
     let query = [
       URLQueryItem(name: "lat", value: String(lat)), .init(name: "lon", value: String(lon)),
       .init(name: "start", value: lower), .init(name: "end", value: upper),
     ]
-    let key = environment.netlify.appending(queryItems: query)
+    let key = netlify.appending(queryItems: query)
     if let (expiry, days) = weatherCache[key], expiry > now { return padded(days) }
     let bytes = try await request(scope, "api/weather", query: query)
     let response = try JSONDecoder().decode(Response.self, from: bytes)
@@ -107,6 +109,7 @@ extension Gateway {
     guard !text.isEmpty else { throw RepositoryError.invalidInput }
     try await validate(scope)
     let now = ContinuousClock.now
+    guard environment.netlify != nil else { return .unavailable }
     if let nextSearch, nextSearch > now { throw RepositoryError.unavailable }
     nextSearch = now.advanced(by: .milliseconds(500))
     switch try await search(text, in: scope, as: ProductResult.self) {

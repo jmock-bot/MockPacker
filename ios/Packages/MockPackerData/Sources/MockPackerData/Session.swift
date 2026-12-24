@@ -13,9 +13,9 @@ public enum ServiceError: Error, Equatable {
 }
 
 public struct Environment: Sendable {
-  let project: URL, netlify: URL, key: String
-  public init(project: URL, netlify: URL, publishableKey: String) throws {
-    for url in [project, netlify] {
+  let project: URL, netlify: URL?, key: String
+  public init(project: URL, netlify: URL?, publishableKey: String) throws {
+    for url in [project, netlify].compactMap({ $0 }) {
       guard url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil,
         url.query == nil, url.fragment == nil, ["", "/"].contains(url.path)
       else { throw ServiceError.invalidConfiguration }
@@ -24,12 +24,15 @@ public struct Environment: Sendable {
     guard let host = project.host?.lowercased(),
       host.wholeMatch(of: /[a-z0-9-]+\.supabase\.co/) != nil,
       host != "ffvipaaexshkqqsmhvxf.supabase.co", project.port == nil,
-      let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
-      site != host,
-      !["mockpacker.com", "www.mockpacker.com", "mockpacker.netlify.app"].contains(site),
       publishableKey.wholeMatch(of: /sb_publishable_[A-Za-z0-9_-]+/)
         != nil
     else { throw ServiceError.invalidConfiguration }
+    if let netlify {
+      guard let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
+        !site.hasSuffix(".supabase.co"),
+        !["mockpacker.com", "www.mockpacker.com", "mockpacker.netlify.app"].contains(site)
+      else { throw ServiceError.invalidConfiguration }
+    }
     self.project = project
     self.netlify = netlify
     key = publishableKey
