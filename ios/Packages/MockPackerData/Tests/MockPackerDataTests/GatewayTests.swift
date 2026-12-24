@@ -44,7 +44,7 @@ private actor Fake: Transport, SessionProvider {
     let fake = Fake(replies)
     let env = try Environment(
       project: URL(string: "https://mp-test-fixture.supabase.co")!,
-      netlify: URL(string: "https://site.invalid")!, publishableKey: "sb_publishable_test")
+      netlify: URL(string: "https://staging.mockpacker.com")!, publishableKey: "sb_publishable_test")
     let api = Gateway(environment: env, auth: fake, transport: fake)
     return (api, try await api.activate(trip: trip), fake)
   }
@@ -336,7 +336,7 @@ private actor Fake: Transport, SessionProvider {
     XCTAssertEqual(tracking, .configuredButNotLive)
     try await error(.http(429)) { _ = try await api.search("hat", in: s, as: String.self) }
     for req in await f.requests {
-      XCTAssertEqual(req.url?.host, "site.invalid")
+      XCTAssertEqual(req.url?.host, "staging.mockpacker.com")
       XCTAssertNil(req.value(forHTTPHeaderField: "apikey"))
       XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer fixture")
     }
@@ -489,5 +489,36 @@ private actor Fake: Transport, SessionProvider {
     } catch RepositoryError.revokedMembership {}
     let count = await f.requests.count
     XCTAssertEqual(count, 2)
+  }
+
+  func testStatusOnlyShipmentPatchSyncsLinkedBagItem() async throws {
+    let item = UUID()
+    let ack = "[{\"id\":\"\(id)\"}]"
+    let linked = "[{\"packing_item_id\":\"\(item)\"}]"
+    let (api, s, f) = try await setup([
+      (ack, 200), (linked, 200), ("[{\"id\":\"\(item)\"}]", 200),
+    ])
+    try await api.update(.shipments, id: id, fields: ["status": "delivered"], in: s)
+    let requests = await f.requests
+    XCTAssertEqual(
+      requests.map { $0.url!.lastPathComponent },
+      ["shipments", "shipments", "packing_items"])
+    XCTAssertEqual(
+      try JSONDecoder().decode([String: String].self, from: requests[2].httpBody!),
+      ["status": "delivered"])
+  }
+
+  func testWeatherUsesDestinationLocalDateAcrossUTCMidnight() async throws {
+    // 2027-03-02T05:00:00Z is still 2027-03-01 19:00 in Honolulu (UTC-10, lon -157.8).
+    let now = ISO8601DateFormatter().date(from: "2027-03-02T05:00:00Z")!
+    let (api, s, f) = try await setup([
+      (#"{"ok":true,"data":{"daily":{"time":["2027-03-01"],"temperature_2m_min":[70]}}}"#, 200)
+    ])
+    let days = try await api.weather(
+      lat: 21.3, lon: -157.8, start: "2027-03-01", end: "2027-03-01", in: s, now: now)
+    XCTAssertEqual(days.count, 1)
+    XCTAssertEqual(days.first?.facts.tMin, 70)
+    let req = try XCTUnwrap(await f.requests.first)
+    XCTAssertTrue(req.url!.absoluteString.contains("start=2027-03-01"))
   }
 }

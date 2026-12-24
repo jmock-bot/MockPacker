@@ -13,20 +13,36 @@ public enum ServiceError: Error, Equatable {
 }
 
 public struct Environment: Sendable {
+  public static let approvedStagingNetlifyHosts: Set<String> = [
+    "staging.mockpacker.com",
+    "staging--mockpacker.netlify.app",
+  ]
+  private static let forbiddenProductionHosts: Set<String> = [
+    "mockpacker.com",
+    "www.mockpacker.com",
+    "mockpacker.netlify.app",
+  ]
   let project: URL, netlify: URL, key: String
-  public init(project: URL, netlify: URL, publishableKey: String) throws {
+  public init(
+    project: URL, netlify: URL, publishableKey: String,
+    allowedNetlifyHosts: Set<String> = Environment.approvedStagingNetlifyHosts
+  ) throws {
     for url in [project, netlify] {
       guard url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil,
         url.query == nil, url.fragment == nil, ["", "/"].contains(url.path)
       else { throw ServiceError.invalidConfiguration }
     }
-    // Match the staging-only shell policy in ADR 0002. No production fallback.
+    let allowed = Set(allowedNetlifyHosts.map { $0.lowercased() })
+      .subtracting(Self.forbiddenProductionHosts)
+    // Match the staging-only shell policy in ADR 0002. No production fallback
+    // and no arbitrary HTTPS host receiving the Supabase user bearer token.
     guard let host = project.host?.lowercased(),
       host.wholeMatch(of: /[a-z0-9-]+\.supabase\.co/) != nil,
       host != "ffvipaaexshkqqsmhvxf.supabase.co", project.port == nil,
       let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
       site != host,
-      !["mockpacker.com", "www.mockpacker.com", "mockpacker.netlify.app"].contains(site),
+      !Self.forbiddenProductionHosts.contains(site),
+      allowed.contains(site),
       publishableKey.wholeMatch(of: /sb_publishable_[A-Za-z0-9_-]+/)
         != nil
     else { throw ServiceError.invalidConfiguration }

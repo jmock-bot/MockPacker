@@ -174,12 +174,14 @@ extension NativeRepositories: TripSyncService {
     RealtimeInvalidation, any Error
   > {
     let source = try await checked(scope) { try await api.changes(in: active) }
-    return AsyncThrowingStream { continuation in
+    return AsyncThrowingStream(bufferingPolicy: .bufferingNewest(Resource.published.count)) {
+      continuation in
       let task = Task {
         do {
           for try await tables in source {
-            try await api.validate(active)
             for table in tables {
+              try Task.checkCancellation()
+              try await api.validate(active)
               guard let resource = TripResource(rawValue: table.rawValue) else { continue }
               continuation.yield(.init(scope: scope, resource: resource, change: .reconcile))
             }

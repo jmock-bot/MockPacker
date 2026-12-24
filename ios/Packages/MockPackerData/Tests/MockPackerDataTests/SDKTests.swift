@@ -52,7 +52,7 @@ private final class LocalSDK: URLProtocol, @unchecked Sendable {
     let storage = MemoryStorage()
     let env = try MockPackerData.Environment(
       project: URL(string: "https://mp-test-fixture.supabase.co")!,
-      netlify: URL(string: "https://site.invalid")!, publishableKey: "sb_publishable_fixture")
+      netlify: URL(string: "https://staging.mockpacker.com")!, publishableKey: "sb_publishable_fixture")
     return NativeSession(
       environment: env, callback: URL(string: "mockpacker://auth/callback")!, storage: storage,
       transport: URLSession(configuration: config))
@@ -77,5 +77,51 @@ private final class LocalSDK: URLProtocol, @unchecked Sendable {
       _ = try await gateway.validate(scope)
       XCTFail()
     } catch ServiceError.staleScope {}
+  }
+
+  func testCancelledLoginAfterSessionInstallClearsLocalSession() async throws {
+    actor Gate {
+      private var started = false
+      private var released = false
+      private var startWaiter: CheckedContinuation<Void, Never>?
+      private var releaseWaiter: CheckedContinuation<Void, Never>?
+      func markStarted() {
+        started = true
+        startWaiter?.resume()
+        startWaiter = nil
+      }
+      func waitUntilStarted() async {
+        if started { return }
+        await withCheckedContinuation { startWaiter = $0 }
+      }
+      func waitUntilReleased() async {
+        if released { return }
+        await withCheckedContinuation { releaseWaiter = $0 }
+      }
+      func release() {
+        released = true
+        releaseWaiter?.resume()
+        releaseWaiter = nil
+      }
+    }
+    let session = try Self.fixtureSession()
+    let gate = Gate()
+    let auth = NativeAuth(session: session) { _, s in
+      // Commit a valid SDK session, then suspend until cancelled.
+      let id = try await s.signIn(email: "a@example.invalid", password: "fixture")
+      await gate.markStarted()
+      await gate.waitUntilReleased()
+      return id
+    }
+    let task = Task { try await auth.signIn(with: .apple) }
+    await gate.waitUntilStarted()
+    task.cancel()
+    await gate.release()
+    do {
+      _ = try await task.value
+      XCTFail("expected cancellation")
+    } catch is CancellationError {}
+    let restored = try await auth.restoreSession()
+    XCTAssertNil(restored)
   }
 }

@@ -46,7 +46,8 @@ extension Gateway {
     return result.configured ? .configuredButNotLive : .manual
   }
   func weather(
-    lat: Double, lon: Double, start: String, end: String, in scope: Scope, now: Date = Date()
+    lat: Double, lon: Double, start: String, end: String, in scope: Scope, now: Date = Date(),
+    timeZone: TimeZone? = nil
   )
     async throws -> [WeatherDay]
   {
@@ -54,7 +55,8 @@ extension Gateway {
     guard (-90...90).contains(lat), (-180...180).contains(lon), start <= end else {
       throw ServiceError.invalidInput
     }
-    // Civil dates are labels. UTC arithmetic avoids DST gaps and repeated hours.
+    // Civil dates are labels. UTC arithmetic avoids DST gaps while destination
+    // local time prevents UTC midnight from shifting today's forecast window.
     let calendar = Calendar(identifier: .gregorian)
     let fmt = DateFormatter()
     fmt.locale = Locale(identifier: "en_US_POSIX")
@@ -69,8 +71,18 @@ extension Gateway {
     let dates = try (0...Int(last.timeIntervalSince(first) / 86400)).map {
       try LocalDate(fmt.string(from: first.addingTimeInterval(Double($0) * 86400)))
     }
-    let lower = max(start, fmt.string(from: now))
-    let upper = min(end, fmt.string(from: now.addingTimeInterval(15 * 86400)))
+    let destinationZone: TimeZone = {
+      if let timeZone { return timeZone }
+      let approxHours = max(-12, min(14, Int((lon / 15.0).rounded())))
+      return TimeZone(secondsFromGMT: approxHours * 3600) ?? TimeZone(secondsFromGMT: 0)!
+    }()
+    let localFmt = DateFormatter()
+    localFmt.locale = Locale(identifier: "en_US_POSIX")
+    localFmt.calendar = calendar
+    localFmt.timeZone = destinationZone
+    localFmt.dateFormat = "yyyy-MM-dd"
+    let lower = max(start, localFmt.string(from: now))
+    let upper = min(end, localFmt.string(from: now.addingTimeInterval(15 * 86400)))
     func padded(_ days: [WeatherDay]) -> [WeatherDay] {
       let byDate = Dictionary(uniqueKeysWithValues: days.map { ($0.date, $0) })
       return dates.map { byDate[$0] ?? WeatherDay(date: $0) }

@@ -19,7 +19,9 @@ public actor NativeAuth: AuthClient {
     self.present = present
   }
   public func data() -> Gateway { gateway }
-  private func perform<T: Sendable>(_ work: @Sendable () async throws -> T) async throws -> T {
+  private func perform<T: Sendable>(
+    clearSessionOnCancel: Bool = false, _ work: @Sendable () async throws -> T
+  ) async throws -> T {
     try Task.checkCancellation()
     guard !busy, !signingOut else { throw RepositoryError.conflict }
     busy = true
@@ -27,14 +29,20 @@ public actor NativeAuth: AuthClient {
     let ticket = generation
     do {
       let value = try await work()
-      guard ticket == generation else {
-        try? await session.logout()
+      if ticket != generation || Task.isCancelled {
+        if clearSessionOnCancel || ticket != generation {
+          await gateway.invalidate()
+          try? await session.logout()
+        }
         throw CancellationError()
       }
-      try Task.checkCancellation()
       return value
     } catch {
       if ticket != generation || error is CancellationError || Task.isCancelled {
+        if clearSessionOnCancel, ticket == generation {
+          await gateway.invalidate()
+          try? await session.logout()
+        }
         throw CancellationError()
       }
       if let safe = error as? RepositoryError { throw safe }
@@ -56,7 +64,7 @@ public actor NativeAuth: AuthClient {
     }
   }
   private func login(_ action: @Sendable () async throws -> UUID) async throws -> SignedInUser {
-    try await perform {
+    try await perform(clearSessionOnCancel: true) {
       await self.gateway.invalidate()
       let id = try await action()
       guard let user = try await self.session.restoreSession(), user.id == id else {
@@ -77,7 +85,7 @@ public actor NativeAuth: AuthClient {
   public func signUp(email: String, password: String, displayName: String) async throws
     -> SignUpResult
   {
-    try await perform {
+    try await perform(clearSessionOnCancel: true) {
       await self.gateway.invalidate()
       guard
         let id = try await self.session.signUp(

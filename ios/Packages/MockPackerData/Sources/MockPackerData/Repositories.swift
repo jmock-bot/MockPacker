@@ -168,9 +168,25 @@ extension Gateway {
       "order_placed": "ordered", "preparing": "ordered", "shipped": "shipped",
       "in_transit": "shipped", "out_for_delivery": "shipped", "delivered": "delivered",
     ]
-    guard let raw = fields["packing_item_id"] as? String, let item = UUID(uuidString: raw),
-      let status = fields["status"] as? String, let mapped = statuses[status]
-    else { return }
+    guard let status = fields["status"] as? String, let mapped = statuses[status] else { return }
+    let item: UUID
+    if let raw = fields["packing_item_id"] as? String, let parsed = UUID(uuidString: raw) {
+      item = parsed
+    } else if fields["packing_item_id"] is NSNull {
+      return
+    } else {
+      struct Link: Decodable { let packing_item_id: UUID? }
+      do {
+        var filters = try Resource.shipments.filters(scope)
+        filters += [.eq("id", shipment.uuidString), .init(name: "select", value: "packing_item_id")]
+        let data = try await request(scope, Resource.shipments.path, query: filters)
+        guard let linked = try JSONDecoder().decode([Link].self, from: data).first?.packing_item_id
+        else { return }
+        item = linked
+      } catch {
+        throw ServiceError.shipmentSavedBagPending(shipment)
+      }
+    }
     do { try await update(.packing, id: item, fields: ["status": mapped], in: scope) } catch {
       throw ServiceError.shipmentSavedBagPending(shipment)
     }
