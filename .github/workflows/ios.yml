@@ -89,7 +89,11 @@ jobs:
           done
       - name: Explain failed tests
         if: failure()
-        run: xcrun xcresulttool get test-results summary --path build/tests.xcresult
+        # The summary keeps only one failure per test, and an accessibility audit has many.
+        run: |
+          xcrun xcresulttool get test-results summary --path build/tests.xcresult
+          xcrun xcresulttool get test-results tests --path build/tests.xcresult |
+            jq -r '.. | objects | select(.nodeType == "Failure Message") | "failure: " + .name' | sort | uniq -c
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
