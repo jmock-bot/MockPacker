@@ -1,35 +1,77 @@
-# 🎒 MockPacker
+# MockPacker
 
-**From: The Group Chat To: The Group Trip**
+MockPacker turns a group chat into a trip plan. Travelers can plan activities,
+coordinate outfits, track what still needs packing and see how ready the group
+is for departure.
 
-MockPacker is a collaborative trip-planning and packing app for individuals,
-families, couples, and groups: enter your trip's dates, destination, and
-activities, and it generates a **personalized packing list**, builds a
-**weather-aware daily outfit plan**, coordinates **themed days** across the
-group, helps you **shop for missing items**, tracks **shipments** against your
-departure date, and rolls everything into a single **Trip Readiness score**.
+| Choose a client | Start here | Where changes go |
+| --- | --- | --- |
+| Native iOS (SwiftUI) | [Run in Xcode](#run-in-xcode) | Sample data in memory. Changes disappear on sign-out or app restart. |
+| Web (React, TypeScript and Vite) | [Run locally](#run-the-web-app-locally) | The Supabase project you configure. Netlify Functions handle provider requests. |
 
-Built with **React + TypeScript + Vite + Tailwind CSS + Supabase**, deployed as
-an installable **PWA** on **Netlify** with serverless **Netlify Functions**
-(no permanently running server, no secret keys in the browser). The codebase
-reuses the architecture, auth flow, design system, RLS patterns, PWA shell,
-and serverless product-search of the Back2SchoMock project, generalized for
-trip planning.
+## Run in Xcode
 
-> **Standing up the `MockPacker` repository:** this branch is a complete,
-> self-contained application. To publish it as its own repo, create an empty
-> GitHub repository named `MockPacker` and push this branch to it as `main`:
->
-> ```bash
-> git clone -b claude/mockpacker-trip-packing-n0k6tb https://github.com/jmock-bot/Back2SchoMocks MockPacker
-> cd MockPacker
-> git remote set-url origin https://github.com/jmock-bot/MockPacker.git
-> git push -u origin HEAD:main
-> ```
+Use a Mac with Xcode 26 or later and an iPhone simulator running iOS 17 or
+later. The preview needs no Supabase account, API keys, database migrations or
+Node.js installation.
 
----
+For a fresh checkout of the latest integrated iOS work:
 
-## Feature overview
+```bash
+git clone --branch ios/integration https://github.com/jmock-bot/MockPacker.git
+cd MockPacker
+open ios/MockPackerApp/MockPackerApp.xcodeproj
+```
+
+If you already have the repository, open the project from its root. Both
+`main` and `ios/integration` contain the app. Use `ios/integration` for native
+changes that may not yet be on `main`. The Expo prototype in `apps/ios/` is
+not the Xcode app.
+
+1. Wait for Xcode to resolve Swift packages. Select the **MockPackerApp** scheme and an iPhone simulator.
+2. Press **Command + R**. Sign in with a made-up email and password. Do not use real credentials.
+3. Open a sample trip, check off a packing item, then return to the dashboard. You can also create a trip, import sample chat text, try an invitation or send a group message.
+
+**Preview limits:** Real accounts, offline sync, Days, Bag, Shipments, trip
+deletion, role changes and member removal are not available in the sample app.
+Keep `MP_ENVIRONMENT` set to `preview`. The [app configuration](ios/MockPackerApp/App/AppComposition.swift)
+does not connect the [Data package](ios/Packages/MockPackerData/README.md) to a live server.
+
+See the [iOS guide](ios/README.md) for device signing, invitation links and
+simulator tests. For package ownership and dependency rules, see the
+[SwiftUI architecture decision](docs/adr/0002-swiftui-app.md).
+
+### Run the portable regression suite
+
+From the repository root, run `bash ios/Packages/native-regression.sh` with
+Swift 6.2, Python 3, Node.js 22.24 and npm. Linux also needs SQLite development
+headers (`libsqlite3-dev` on Ubuntu). The script checks package boundaries,
+TypeScript rules, the weather proxy, the Swift shell, Contracts, Core and Data,
+including SQLite tests. It does not run SwiftUI screens or contact a hosted
+backend. See the [test matrix and device checklist](ios/Packages/NATIVE-HANDOFF.md).
+
+## Run the web app locally
+
+Use Node.js 22 and npm. If you do not have a development project, follow
+[Supabase setup](#1-supabase-setup) first. The web app uses the project you
+configure, so use a separate development project for test data.
+
+```bash
+npm ci
+cp -n .env.example .env
+```
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in your local
+`.env`. Never put server secrets in a `VITE_` variable or commit your `.env`.
+
+- `npx netlify dev` runs the frontend and functions together.
+- `npm run dev` runs the frontend only. Product search needs the functions.
+- `npm run typecheck`, `npm test` and `npm run build` check types, run the shared rules tests and build the web app, respectively.
+
+## Web features
+
+The web app is an installable PWA built with React, TypeScript, Vite and
+Tailwind CSS. The table describes the web app, not the iOS preview.
 
 | Area | What it does |
 | --- | --- |
@@ -74,48 +116,19 @@ trip planning.
    `can_contribute` for insert/delete) and `avatars` (public read; users write
    only under their own `auth.uid()` folder).
 
-   > **Seeing `relation "trip_members" does not exist`?** The SQL Editor runs a
-   > file as a single transaction: if any statement fails, the *entire*
-   > migration rolls back and no tables are created, so every query afterwards
-   > fails with an error like this. Pull the latest `001_schema.sql` (an older
-   > version created a `profiles` policy before the `trip_members` table it
-   > references) and re-run it in full, then `002_demo.sql`. If a piecemeal
-   > run left partial objects behind, reset first:
-   >
-   > <details><summary>Reset snippet (deletes all MockPacker data!)</summary>
-   >
-   > ```sql
-   > drop table if exists trip_feed, notifications, shipments, reactions,
-   >   comments, photos, votes, themes, outfits, packing_items, activities,
-   >   trip_stops, trip_members, trips, profiles cascade;
-   > drop trigger if exists on_auth_user_created on auth.users;
-   > drop function if exists handle_new_user, handle_new_trip, is_trip_member,
-   >   trip_role_of, can_organize, can_contribute, redeem_trip_invite,
-   >   seed_demo_trip cascade;
-   > drop type if exists trip_role, trip_kind, bag_status, shipment_status, theme_status;
-   > drop policy if exists "anyone reads avatars" on storage.objects;
-   > drop policy if exists "user writes own avatar" on storage.objects;
-   > drop policy if exists "user updates own avatar" on storage.objects;
-   > drop policy if exists "user deletes own avatar" on storage.objects;
-   > ```
-   > </details>
-   >
-   > **Seeing `new row violates row-level security policy for table "trips"`
-   > when you create a trip?** Same underlying cause. The app sets the row's
-   > `owner_id` to your signed-in user id, which is exactly what the
-   > `create own trips` policy checks (`owner_id = auth.uid()`), so a
-   > correctly-migrated database accepts the insert. This error means RLS is
-   > enabled on `trips` but that INSERT policy is missing — Postgres then
-   > default-denies the write. It shows up when `001_schema.sql` only ran
-   > partway (e.g. an older version rolled the whole file back and the tables
-   > were later recreated by hand, or the file was run statement-by-statement).
-   > Re-run the **full** `001_schema.sql` — it drops and recreates every policy,
-   > so it's safe to run again; use the reset snippet above first if a piecemeal
-   > run left partial objects behind, then run `001` and `002` in order. To
-   > confirm the policy landed, run
-   > `select policyname from pg_policies where tablename = 'trips';` — you
-   > should see `create own trips` (alongside `members read trips`,
-   > `organizers edit trips`, and `owner deletes trip`).
+   **Troubleshooting:** If a table is missing or a trip insert fails, confirm
+   the project and migration history before retrying. Check the first SQL
+   error and inspect the policies without changing data:
+
+   ```sql
+   select schemaname, tablename, policyname
+   from pg_policies
+   where schemaname = 'public' and tablename = 'trips';
+   ```
+
+   Do not reset a shared database or rerun the initial schema as a general
+   repair. Review any recovery plan with the project owner first.
+
 3. **Authentication → Providers**: enable **Email**, **Google**, and **Apple**
    (see [OAuth setup](#oauth-setup-google--apple) below for the redirect URLs —
    this is the step people get wrong).
@@ -208,11 +221,7 @@ the `/api/*` alias.
 | `SUPABASE_SECRET_KEY` | **Functions only** | Secret key `sb_secret_…`. **Never referenced by frontend code.** Optional — only the legacy HS256 fallback needs it. Falls back to `SUPABASE_SERVICE_ROLE_KEY` |
 | `SERPAPI_KEY` | Functions | Optional — enables product search |
 | `SEARCH_COUNTRY` | Functions | Optional — ISO country for results (default `us`) |
-| `UPS_CLIENT_ID` / `UPS_CLIENT_SECRET` | Functions | Optional — live UPS tracking |
-| `FEDEX_API_KEY` / `FEDEX_SECRET_KEY` | Functions | Optional — live FedEx tracking |
-| `USPS_USER_ID` | Functions | Optional — live USPS tracking |
-| `DHL_API_KEY` | Functions | Optional — live DHL tracking |
-| `OPENWEATHER_API_KEY` | Functions | Optional — alternate weather provider |
+| `UPS_CLIENT_ID` / `UPS_CLIENT_SECRET`, `FEDEX_API_KEY` / `FEDEX_SECRET_KEY`, `USPS_USER_ID`, `DHL_API_KEY` | Functions | Optional carrier configuration checks only. Credentials do not enable live tracking. |
 
 A template lives in [`.env.example`](.env.example). **Without the optional
 keys the app still runs** — search shows a clear "not connected yet" state,
@@ -225,29 +234,11 @@ keyless Open-Meteo directly.
 | --- | --- |
 | `POST /api/product-search` | Server-side product search (SerpAPI Google Shopping). Auth-required, rate-limited |
 | `POST /api/track-shipment` | Carrier-API integration point (UPS/FedEx/USPS/DHL). Reports `configured:false` until credentials are set |
-| `GET /api/weather` | Optional weather proxy (default provider Open-Meteo is keyless and called client-side) |
+| `GET /api/weather` | Authenticated weather proxy. The web app normally calls Open-Meteo directly. |
 
 ---
 
-## 3. Local development
-
-```bash
-npm install
-cp .env.example .env   # fill in your Supabase values
-
-npx netlify dev        # app + functions on one port (recommended)
-# or
-npm run dev            # frontend only (product search needs functions)
-```
-
-Type checking: `npm run typecheck`. Production build: `npm run build`. Tests for
-the rules shared with iOS: `npm test`.
-
-The iOS app is separate: see [`ios/README.md`](ios/README.md).
-
----
-
-## 4. Project structure
+## 3. Project structure
 
 ```
 netlify/functions/     product-search, track-shipment, weather;
@@ -257,9 +248,10 @@ supabase/migrations/   001 schema+RLS+storage · 002 demo seed function ·
                        003 trips select-policy fix · 004 chat_messages+RLS ·
                        005 security hardening · 006 membership/invites/chat+live sync · 007 link checks
 build/                 securityHeaders (generates the Content-Security-Policy)
-packages/core/         rules shared with iOS: packing, readiness, chat import,
-                       statuses, format, types (src/lib re-exports them)
-ios/                   native SwiftUI app and its Swift packages
+packages/core/         TypeScript packing, outfit, readiness and chat import rules
+                       plus golden fixtures for Swift parity
+ios/MockPackerApp/     Xcode project, SwiftUI shell and UI tests
+ios/Packages/          Swift engines, contracts, data services, UI and test scripts
 apps/ios/              Expo prototype, kept for reference
 src/
   lib/                 packing (list engine + what-to-wear), readiness (score),
@@ -282,19 +274,11 @@ src/
 
 ---
 
-## 5. Phase status
+## 4. Web data and provider limits
 
-- **Phase 1** — repository, reused components, auth, profiles, trip creation,
-  invitations, packing generation, checklist, daily itinerary, weather,
-  responsive dashboard: ✅
-- **Phase 2** — outfit planning, themed days, photo uploads, comments,
-  reactions, group voting, Bag inventory: ✅
-- **Phase 3** — product search ✅ · comparison ✅ · shipping tracking (manual +
-  deep links ✅, live carrier APIs stubbed server-side) · delivery-risk alerts ✅ ·
-  in-app notifications (table + UI ✅; push/email designed as future channels)
-
-## 6. Honest-data notes
-
+- Shipment status is manual. The [tracking function](netlify/functions/track-shipment.ts)
+  checks provider configuration but does not fetch carrier events. Use the
+  carrier links to check live delivery status.
 - Prices and availability come from the search provider and can change at the
   retailer — the UI timestamps and labels them, and links out for purchase.
   MockPacker **does not process payments**.
