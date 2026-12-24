@@ -39,9 +39,19 @@ final class AppShellTests: XCTestCase {
     func testAccessibility() throws {
         app.launch()
         XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 30))
-        try app.performAccessibilityAudit()
+        continueAfterFailure = true
+        try audit("sign-in")
         signIn()
-        try app.performAccessibilityAudit()
+        try audit("home")
+    }
+
+    /// Reports every issue with the element it is about.
+    private func audit(_ screen: String) throws {
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element.map { "\($0.elementType.rawValue) \"\($0.label)\"" } ?? "no element"
+            XCTFail("\(screen): \(issue.compactDescription) [\(element)] \(issue.detailedDescription)")
+            return true
+        }
     }
 
     private func signIn() {

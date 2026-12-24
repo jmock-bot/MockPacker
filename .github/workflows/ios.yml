@@ -64,6 +64,9 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath build -resultBundlePath build/tests.xcresult \
             CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Explain failed tests
+        if: failure()
+        run: xcrun xcresulttool get test-results summary --path build/tests.xcresult
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
