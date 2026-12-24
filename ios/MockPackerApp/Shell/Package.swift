@@ -7,8 +7,9 @@ let package = Package(
     name: "MockPackerShell",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "MockPackerShell", targets: ["MockPackerShell"])],
+    dependencies: [.package(path: "../../Packages/MockPackerContracts")],
     targets: [
-        .target(name: "MockPackerShell"),
+        .target(name: "MockPackerShell", dependencies: ["MockPackerContracts"]),
         .testTarget(name: "MockPackerShellTests", dependencies: ["MockPackerShell"]),
     ]
 )
