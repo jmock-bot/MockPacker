@@ -3,13 +3,26 @@ import PackageDescription
 
 let package = Package(
     name: "MockPackerTripUI",
-    platforms: [.iOS(.v17)],
-    products: [.library(name: "MockPackerTripUI", targets: ["MockPackerTripUI"])],
+    platforms: [
+        .iOS(.v17),
+        .macOS(.v14),
+    ],
+    products: [
+        .library(
+            name: "MockPackerTripUI",
+            targets: ["MockPackerTripUI"]
+        ),
+    ],
     dependencies: [
-        .package(path: "../MockPackerContracts"),
         .package(path: "../MockPackerUIStyle"),
     ],
     targets: [
-        .target(name: "MockPackerTripUI", dependencies: ["MockPackerContracts", "MockPackerUIStyle"]),
+        .target(
+            name: "MockPackerTripUI",
+            dependencies: [
+                .product(name: "MockPackerUIStyle", package: "MockPackerUIStyle"),
+            ],
+            path: "Sources/MockPackerTripUI"
+        ),
     ]
 )
