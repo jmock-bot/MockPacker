@@ -4,6 +4,7 @@ import { useTrip } from '../context/TripContext';
 import { useToast } from '../context/ToastContext';
 import { BAG_STATUSES, BAG_STATUS_META } from '../lib/statuses';
 import { money } from '../lib/format';
+import { safeLink } from '../lib/safeUrl';
 import { Button, Card, Chip, EmptyState, Select, Spinner } from '../components/ui';
 import { MemberChip, TripImage } from '../components/shared';
 import { Icon } from '../components/Icon';
@@ -120,6 +121,7 @@ export function BagPage() {
         <div className="flex flex-col gap-2">
           {filtered.map((item) => {
             const member = members.find((m) => m.id === item.member_id);
+            const productLink = safeLink(item.product_url);
             return (
               <Card key={item.id} className="flex flex-wrap items-start gap-3 !p-3 sm:flex-nowrap">
                 {item.external_image_url ? (
@@ -147,9 +149,9 @@ export function BagPage() {
                       <span className="text-label font-semibold tabular-nums text-ink">{money(item.est_price)}</span>
                     )}
                   </div>
-                  {item.product_url && (
+                  {productLink && (
                     <a
-                      href={item.product_url}
+                      href={productLink}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex min-h-[44px] items-center mt-0.5 inline-block text-label font-semibold text-accent underline underline-offset-2"

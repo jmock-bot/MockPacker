@@ -11,7 +11,7 @@
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' },
+    headers: { 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=1800' },
   });
 
 export default async function handler(req: Request): Promise<Response> {
