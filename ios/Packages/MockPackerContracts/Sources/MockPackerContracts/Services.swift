@@ -86,7 +86,7 @@ public struct ChatPage: Equatable, Sendable {
     }
 }
 /// A bearer invitation is not an ordinary member field. Do not log/store in analytics.
-public struct InviteCode: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
+public struct InviteCode: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public let value: String
     public init(_ value: String) throws {
         guard !value.isEmpty, value.utf8.count <= 256,
@@ -96,6 +96,8 @@ public struct InviteCode: Equatable, Sendable, CustomStringConvertible, CustomDe
     }
     public var description: String { "<redacted invitation>" }
     public var debugDescription: String { description }
+    /// `dump` and crash reporters read the mirror, not the description.
+    public var customMirror: Mirror { Mirror(self, children: []) }
 }
 public struct ImportedLine: Codable, Equatable, Sendable {
     public let sender: String?
