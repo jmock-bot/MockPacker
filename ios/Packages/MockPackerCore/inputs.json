@@ -1,0 +1,1004 @@
+{
+  "packing": {
+    "weekendByCar": {
+      "trip": {
+        "trip_type": "personal",
+        "transport": "car",
+        "lodging_type": "hotel",
+        "country": "United States",
+        "laundry_available": false,
+        "days": 2,
+        "international": false
+      },
+      "activities": [],
+      "weather": []
+    },
+    "businessFlightCold": {
+      "trip": {
+        "trip_type": "business",
+        "transport": "flight",
+        "lodging_type": "hotel",
+        "country": "United States",
+        "laundry_available": false,
+        "days": 3,
+        "international": false
+      },
+      "activities": [
+        {
+          "kind": "conference",
+          "dress_code": "business",
+          "intensity": "low",
+          "setting": "mixed"
+        }
+      ],
+      "weather": [
+        {
+          "date": "2027-01-10",
+          "tMin": 30,
+          "tMax": 41,
+          "precipProb": 0,
+          "windMax": 5,
+          "code": 0
+        }
+      ]
+    },
+    "internationalTwoWeeks": {
+      "trip": {
+        "trip_type": "personal",
+        "transport": "flight",
+        "lodging_type": "hotel",
+        "country": "Portugal",
+        "laundry_available": false,
+        "days": 14,
+        "international": true
+      },
+      "activities": [
+        {
+          "kind": "sightseeing",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "hiking",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        }
+      ],
+      "weather": [
+        {
+          "date": "2027-05-01",
+          "tMin": 55,
+          "tMax": 80,
+          "precipProb": 40,
+          "windMax": 5,
+          "code": 0
+        }
+      ]
+    },
+    "familyBeachWithLaundry": {
+      "trip": {
+        "trip_type": "family",
+        "transport": "car",
+        "lodging_type": "rental",
+        "country": "United States",
+        "laundry_available": true,
+        "days": 9,
+        "international": false
+      },
+      "activities": [
+        {
+          "kind": "beach",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "pool",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "formal_dinner",
+          "dress_code": "formal",
+          "intensity": "low",
+          "setting": "mixed"
+        }
+      ],
+      "weather": [
+        {
+          "date": "2027-07-01",
+          "tMin": 74,
+          "tMax": 91,
+          "precipProb": 20,
+          "windMax": 5,
+          "code": 0
+        }
+      ]
+    },
+    "campingSki": {
+      "trip": {
+        "trip_type": "personal",
+        "transport": null,
+        "lodging_type": "campground",
+        "country": "United States",
+        "laundry_available": false,
+        "days": 5,
+        "international": false
+      },
+      "activities": [
+        {
+          "kind": "camping",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "skiing",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "golf",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "photography",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "concert",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        },
+        {
+          "kind": "exercise",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        }
+      ],
+      "weather": [
+        {
+          "date": "2027-02-01",
+          "tMin": 12,
+          "tMax": 28,
+          "precipProb": 60,
+          "windMax": 5,
+          "code": 0
+        }
+      ]
+    },
+    "cruise": {
+      "trip": {
+        "trip_type": "personal",
+        "transport": "cruise",
+        "lodging_type": "cruise",
+        "country": "United States",
+        "laundry_available": false,
+        "days": 7,
+        "international": false
+      },
+      "activities": [
+        {
+          "kind": "cruise_day",
+          "dress_code": null,
+          "intensity": "low",
+          "setting": "mixed"
+        }
+      ],
+      "weather": []
+    },
+    "zeroDays": {
+      "trip": {
+        "trip_type": "personal",
+        "transport": null,
+        "lodging_type": "hotel",
+        "country": "United States",
+        "laundry_available": false,
+        "days": 0,
+        "international": false
+      },
+      "activities": [],
+      "weather": [
+        {
+          "date": "2027-02-01",
+          "tMin": null,
+          "tMax": null,
+          "precipProb": 0,
+          "windMax": 5,
+          "code": 0
+        }
+      ]
+    }
+  },
+  "outfits": {
+    "plain": {
+      "day": "2027-08-14",
+      "activities": [],
+      "otherOutfits": []
+    },
+    "themed": {
+      "day": "2027-08-18",
+      "weather": {
+        "date": "2027-08-18",
+        "tMin": 70,
+        "tMax": 88,
+        "precipProb": 45,
+        "windMax": 25,
+        "code": 0
+      },
+      "activities": [
+        {
+          "id": "a",
+          "trip_id": "t",
+          "name": "A",
+          "kind": "photography",
+          "date": null,
+          "start_time": null,
+          "end_time": null,
+          "location": null,
+          "dress_code": null,
+          "setting": "outdoor",
+          "intensity": "low",
+          "equipment": null,
+          "notes": null
+        }
+      ],
+      "theme": {
+        "id": "th",
+        "trip_id": "t",
+        "name": "All-White",
+        "date": "2027-08-18",
+        "description": null,
+        "colors": "white, cream",
+        "dress_code": "Resort wear",
+        "suggested_clothing": null,
+        "required_accessories": "Tan sandals",
+        "status": "approved",
+        "created_by": null
+      },
+      "otherOutfits": [
+        {
+          "id": "o",
+          "trip_id": "t",
+          "member_id": "m1",
+          "date": "2027-08-18",
+          "title": "Linen",
+          "top_item": "White shirt",
+          "bottom_item": "Chinos",
+          "shoes": "Sandals",
+          "outerwear": null,
+          "accessories": null,
+          "notes": null,
+          "product_links": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "chosen": true,
+          "approved": false,
+          "created_by": null
+        }
+      ]
+    },
+    "formal": {
+      "day": "2027-08-17",
+      "weather": {
+        "date": "2027-08-17",
+        "tMin": 50,
+        "tMax": 65,
+        "precipProb": 0,
+        "windMax": 5,
+        "code": 0
+      },
+      "activities": [
+        {
+          "id": "a",
+          "trip_id": "t",
+          "name": "A",
+          "kind": "formal_dinner",
+          "date": null,
+          "start_time": null,
+          "end_time": null,
+          "location": null,
+          "dress_code": "formal",
+          "setting": "indoor",
+          "intensity": "low",
+          "equipment": null,
+          "notes": null
+        }
+      ],
+      "otherOutfits": []
+    },
+    "business": {
+      "day": "2027-08-17",
+      "activities": [
+        {
+          "id": "a",
+          "trip_id": "t",
+          "name": "A",
+          "kind": "business",
+          "date": null,
+          "start_time": null,
+          "end_time": null,
+          "location": null,
+          "dress_code": "Business",
+          "setting": "indoor",
+          "intensity": "low",
+          "equipment": null,
+          "notes": null
+        }
+      ],
+      "otherOutfits": []
+    },
+    "beach": {
+      "day": "2027-08-15",
+      "weather": {
+        "date": "2027-08-15",
+        "tMin": 75,
+        "tMax": 92,
+        "precipProb": 0,
+        "windMax": 5,
+        "code": 0
+      },
+      "activities": [
+        {
+          "id": "a",
+          "trip_id": "t",
+          "name": "A",
+          "kind": "beach",
+          "date": null,
+          "start_time": null,
+          "end_time": null,
+          "location": null,
+          "dress_code": null,
+          "setting": "outdoor",
+          "intensity": "low",
+          "equipment": null,
+          "notes": null
+        }
+      ],
+      "otherOutfits": []
+    },
+    "activeSightseeing": {
+      "day": "2027-08-16",
+      "weather": {
+        "date": "2027-08-16",
+        "tMin": 60,
+        "tMax": 70,
+        "precipProb": 0,
+        "windMax": 5,
+        "code": 0
+      },
+      "activities": [
+        {
+          "id": "a",
+          "trip_id": "t",
+          "name": "A",
+          "kind": "sightseeing",
+          "date": null,
+          "start_time": null,
+          "end_time": null,
+          "location": null,
+          "dress_code": null,
+          "setting": "outdoor",
+          "intensity": "high",
+          "equipment": null,
+          "notes": null
+        }
+      ],
+      "otherOutfits": []
+    }
+  },
+  "readiness": {
+    "empty": {
+      "trip": {
+        "id": "t",
+        "owner_id": "u",
+        "name": "Beach Week",
+        "trip_type": "group",
+        "city": "Hilton Head",
+        "region": "SC",
+        "country": "United States",
+        "lodging_type": "rental",
+        "lodging_name": null,
+        "address": null,
+        "depart_location": null,
+        "transport": "car",
+        "start_date": "2027-08-14",
+        "end_date": "2027-08-18",
+        "travelers_count": 2,
+        "laundry_available": true,
+        "lat": null,
+        "lon": null,
+        "notes": null,
+        "is_demo": true,
+        "created_at": "2027-07-01T00:00:00Z"
+      },
+      "items": [],
+      "shipments": [],
+      "outfits": [],
+      "themes": [],
+      "activities": [],
+      "members": []
+    },
+    "mixed": {
+      "trip": {
+        "id": "t",
+        "owner_id": "u",
+        "name": "Beach Week",
+        "trip_type": "group",
+        "city": "Hilton Head",
+        "region": "SC",
+        "country": "United States",
+        "lodging_type": "rental",
+        "lodging_name": null,
+        "address": null,
+        "depart_location": null,
+        "transport": "car",
+        "start_date": "2027-08-14",
+        "end_date": "2027-08-18",
+        "travelers_count": 2,
+        "laundry_available": true,
+        "lat": null,
+        "lon": null,
+        "notes": null,
+        "is_demo": true,
+        "created_at": "2027-07-01T00:00:00Z"
+      },
+      "items": [
+        {
+          "id": "id-card",
+          "trip_id": "t",
+          "member_id": "m1",
+          "name": "id-card",
+          "category": "Travel documents",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "confirmation",
+          "trip_id": "t",
+          "member_id": null,
+          "name": "confirmation",
+          "category": "Travel documents",
+          "qty": 1,
+          "required": true,
+          "packed": false,
+          "status": "own",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "shirts",
+          "trip_id": "t",
+          "member_id": "m1",
+          "name": "shirts",
+          "category": "Clothing",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "sunscreen",
+          "trip_id": "t",
+          "member_id": "m2",
+          "name": "sunscreen",
+          "category": "Clothing",
+          "qty": 1,
+          "required": false,
+          "packed": false,
+          "status": "need",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "dress",
+          "trip_id": "t",
+          "member_id": "m2",
+          "name": "dress",
+          "category": "Clothing",
+          "qty": 1,
+          "required": true,
+          "packed": false,
+          "status": "ordered",
+          "day": null,
+          "activity_id": "dinner",
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "sandals",
+          "trip_id": "t",
+          "member_id": "m2",
+          "name": "sandals",
+          "category": "Clothing",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "delivered",
+          "day": null,
+          "activity_id": "dinner",
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        }
+      ],
+      "members": [
+        {
+          "id": "m1",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m1",
+          "email": null,
+          "role": "owner",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        {
+          "id": "m2",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m2",
+          "email": null,
+          "role": "traveler",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        {
+          "id": "m3",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m3",
+          "email": null,
+          "role": "viewer",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        }
+      ],
+      "shipments": [
+        {
+          "id": "delivered",
+          "trip_id": "t",
+          "member_id": null,
+          "packing_item_id": "sandals",
+          "carrier": "ups",
+          "tracking_number": null,
+          "tracking_url": null,
+          "retailer": null,
+          "order_number": null,
+          "status": "delivered",
+          "eta_date": null,
+          "last_scan": null,
+          "last_scan_at": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "delayed",
+          "trip_id": "t",
+          "member_id": null,
+          "packing_item_id": null,
+          "carrier": "ups",
+          "tracking_number": null,
+          "tracking_url": null,
+          "retailer": "Nordstrom",
+          "order_number": null,
+          "status": "delayed",
+          "eta_date": "2027-08-13",
+          "last_scan": null,
+          "last_scan_at": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "exception",
+          "trip_id": "t",
+          "member_id": null,
+          "packing_item_id": null,
+          "carrier": "ups",
+          "tracking_number": null,
+          "tracking_url": null,
+          "retailer": null,
+          "order_number": null,
+          "status": "exception",
+          "eta_date": null,
+          "last_scan": null,
+          "last_scan_at": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "late",
+          "trip_id": "t",
+          "member_id": null,
+          "packing_item_id": null,
+          "carrier": "ups",
+          "tracking_number": null,
+          "tracking_url": null,
+          "retailer": null,
+          "order_number": null,
+          "status": "in_transit",
+          "eta_date": "2027-08-14",
+          "last_scan": null,
+          "last_scan_at": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "close",
+          "trip_id": "t",
+          "member_id": null,
+          "packing_item_id": null,
+          "carrier": "ups",
+          "tracking_number": null,
+          "tracking_url": null,
+          "retailer": null,
+          "order_number": null,
+          "status": "in_transit",
+          "eta_date": "2027-08-12",
+          "last_scan": null,
+          "last_scan_at": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "fine",
+          "trip_id": "t",
+          "member_id": null,
+          "packing_item_id": null,
+          "carrier": "ups",
+          "tracking_number": null,
+          "tracking_url": null,
+          "retailer": null,
+          "order_number": null,
+          "status": "in_transit",
+          "eta_date": "2027-08-08",
+          "last_scan": null,
+          "last_scan_at": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        }
+      ],
+      "outfits": [
+        {
+          "id": "o",
+          "trip_id": "t",
+          "member_id": "m1",
+          "date": "2027-08-18",
+          "title": "Linen",
+          "top_item": "White shirt",
+          "bottom_item": "Chinos",
+          "shoes": "Sandals",
+          "outerwear": null,
+          "accessories": null,
+          "notes": null,
+          "product_links": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "chosen": true,
+          "approved": false,
+          "created_by": null
+        },
+        {
+          "id": "o2",
+          "trip_id": "t",
+          "member_id": "m2",
+          "date": "2027-08-18",
+          "title": "Linen",
+          "top_item": "White shirt",
+          "bottom_item": "Chinos",
+          "shoes": "Sandals",
+          "outerwear": null,
+          "accessories": null,
+          "notes": null,
+          "product_links": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "chosen": false,
+          "approved": false,
+          "created_by": null
+        }
+      ],
+      "themes": [
+        {
+          "id": "th",
+          "trip_id": "t",
+          "name": "All-White",
+          "date": "2027-08-18",
+          "description": null,
+          "colors": "white, cream",
+          "dress_code": "Resort wear",
+          "suggested_clothing": null,
+          "required_accessories": "Tan sandals",
+          "status": "approved",
+          "created_by": null
+        }
+      ],
+      "activities": [
+        {
+          "id": "dinner",
+          "trip_id": "t",
+          "name": "A",
+          "kind": "formal_dinner",
+          "date": "2027-08-17",
+          "start_time": null,
+          "end_time": null,
+          "location": null,
+          "dress_code": "formal",
+          "setting": "indoor",
+          "intensity": "low",
+          "equipment": null,
+          "notes": null
+        }
+      ]
+    },
+    "everythingPacked": {
+      "trip": {
+        "id": "t",
+        "owner_id": "u",
+        "name": "Beach Week",
+        "trip_type": "group",
+        "city": "Hilton Head",
+        "region": "SC",
+        "country": "United States",
+        "lodging_type": "rental",
+        "lodging_name": null,
+        "address": null,
+        "depart_location": null,
+        "transport": "car",
+        "start_date": "2027-08-14",
+        "end_date": "2027-08-18",
+        "travelers_count": 2,
+        "laundry_available": true,
+        "lat": null,
+        "lon": null,
+        "notes": null,
+        "is_demo": true,
+        "created_at": "2027-07-01T00:00:00Z"
+      },
+      "items": [
+        {
+          "id": "id-card",
+          "trip_id": "t",
+          "member_id": "m1",
+          "name": "id-card",
+          "category": "Travel documents",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "confirmation",
+          "trip_id": "t",
+          "member_id": null,
+          "name": "confirmation",
+          "category": "Travel documents",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "shirts",
+          "trip_id": "t",
+          "member_id": "m1",
+          "name": "shirts",
+          "category": "Clothing",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "sunscreen",
+          "trip_id": "t",
+          "member_id": "m2",
+          "name": "sunscreen",
+          "category": "Clothing",
+          "qty": 1,
+          "required": false,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": null,
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "dress",
+          "trip_id": "t",
+          "member_id": "m2",
+          "name": "dress",
+          "category": "Clothing",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": "dinner",
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        },
+        {
+          "id": "sandals",
+          "trip_id": "t",
+          "member_id": "m2",
+          "name": "sandals",
+          "category": "Clothing",
+          "qty": 1,
+          "required": true,
+          "packed": true,
+          "status": "own",
+          "day": null,
+          "activity_id": "dinner",
+          "last_minute": false,
+          "notes": null,
+          "photo_path": null,
+          "external_image_url": null,
+          "product_url": null,
+          "store": null,
+          "est_price": null,
+          "created_by": null,
+          "created_at": "2027-07-01T00:00:00Z"
+        }
+      ],
+      "shipments": [],
+      "outfits": [],
+      "themes": [],
+      "activities": [],
+      "members": [
+        {
+          "id": "m1",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m1",
+          "email": null,
+          "role": "owner",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        {
+          "id": "m2",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m2",
+          "email": null,
+          "role": "traveler",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        },
+        {
+          "id": "m3",
+          "trip_id": "t",
+          "user_id": null,
+          "name": "m3",
+          "email": null,
+          "role": "viewer",
+          "color": "#0e7490",
+          "invite_code": null,
+          "joined": true
+        }
+      ]
+    }
+  },
+  "chatImport": {
+    "dateRange": "Maya: ok so are we doing Lisbon Aug 14–20??\nJon: yes!! I already found a flight\nPriya: I want to do the day trip to Sintra\nMaya: + we need snorkel gear for the coast day",
+    "crossesNewYear": "Sam: heading to Denver Dec 28 to Jan 2 for skiing\nLee: in!",
+    "pastMonthRollsOver": "Ana: trip to New Orleans Mar 3-6\nok: sure",
+    "nothingFound": "hello there\nwhat a week",
+    "empty": ""
+  },
+  "readinessToday": "2027-08-02",
+  "chatToday": "2027-07-01"
+}
