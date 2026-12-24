@@ -13,7 +13,17 @@ final class ConfigurationTests: XCTestCase {
       try Environment(
         project: good, netlify: URL(string: "https://mockpacker.com")!,
         publishableKey: "sb_publishable_fixture"))
-    for bad in ["http://test.invalid", "https://test.invalid/path", "https://name@test.invalid"] {
+    let site = URL(string: "https://site.invalid")!
+    XCTAssertNoThrow(
+      try Environment(project: good, netlify: site, publishableKey: "sb_publishable_fixture"))
+    XCTAssertThrowsError(
+      try Environment(
+        project: URL(string: "https://other.supabase.co")!, netlify: site,
+        publishableKey: "sb_publishable_fixture"))
+    for bad in [
+      "https://arbitrary.invalid", "http://test.invalid", "https://test.invalid/path",
+      "https://name@test.invalid",
+    ] {
       XCTAssertThrowsError(
         try Environment(
           project: good, netlify: URL(string: bad)!, publishableKey: "sb_publishable_fixture"))

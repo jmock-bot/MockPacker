@@ -123,6 +123,21 @@ extension Gateway {
     guard rows.count == 1, let result = rows.first, id == nil || id == result.id else {
       throw ServiceError.accessDenied
     }
+    if table == .shipments, let payload,
+      var fields = try JSONSerialization.jsonObject(with: payload) as? [String: Any],
+      fields["status"] != nil
+    {
+      // PostgREST returns the committed representation. A status-only PATCH
+      // must use its linked item, not assume omission means no link.
+      if let row = (try JSONSerialization.jsonObject(with: data) as? [[String: Any]])?.first,
+        let link = row["packing_item_id"]
+      {
+        fields["packing_item_id"] = link
+      } else if method == "PATCH", fields["packing_item_id"] == nil {
+        throw ServiceError.shipmentSavedBagPending(result.id)
+      }
+      try await syncBag(fields, in: scope, shipment: result.id)
+    }
     return result.id
   }
 
@@ -144,7 +159,6 @@ extension Gateway {
     }
     let inserted = try await mutate(
       table, in: scope, method: "POST", payload: JSONSerialization.data(withJSONObject: object))
-    if table == .shipments { try await syncBag(object, in: scope, shipment: inserted) }
     return inserted
   }
   func update(
@@ -160,7 +174,6 @@ extension Gateway {
     _ = try await mutate(
       table, in: scope, method: "PATCH", id: id,
       payload: JSONSerialization.data(withJSONObject: object))
-    if table == .shipments { try await syncBag(object, in: scope, shipment: id) }
   }
   // The shipment is already committed. Do not retry an insert on partial failure.
   private func syncBag(_ fields: [String: Any], in scope: Scope, shipment: UUID) async throws {

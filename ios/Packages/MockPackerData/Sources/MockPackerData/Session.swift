@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerContracts
 import Supabase
 
 #if canImport(FoundationNetworking)
@@ -28,9 +29,9 @@ public struct Environment: Sendable {
         != nil
     else { throw ServiceError.invalidConfiguration }
     if let netlify {
-      guard let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
-        !site.hasSuffix(".supabase.co"),
-        !["mockpacker.com", "www.mockpacker.com", "mockpacker.netlify.app"].contains(site)
+      // No hosted site has been approved. Only the intercepted fixture pair
+      // is allowed; register reviewed project/site pairs here, never a wildcard.
+      guard host == "mp-test-fixture.supabase.co", netlify.absoluteString == "https://site.invalid"
       else { throw ServiceError.invalidConfiguration }
     }
     self.project = project
@@ -129,5 +130,12 @@ public final class NativeSession: SessionProvider, Sendable {
     else { throw ServiceError.invalidInput }
     return code
   }
-  public func logout() async throws { try await client.auth.signOut(scope: .local) }
+  public func logout() async throws {
+    // Supabase removes local credentials before contacting the server. A
+    // network failure must not restore a locally signed-out account.
+    do { try await client.auth.signOut(scope: .local) } catch {
+      guard client.auth.currentSession == nil else { throw RepositoryError.unavailable }
+    }
+    guard client.auth.currentSession == nil else { throw RepositoryError.unavailable }
+  }
 }
