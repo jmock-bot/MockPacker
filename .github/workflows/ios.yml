@@ -66,6 +66,14 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath build -resultBundlePath build/tests.xcresult \
             CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Test the screen packages
+        run: |
+          for package in MockPacker{TripUI,CollaborationUI}; do
+            [ -d "../Packages/$package/Tests" ] || continue
+            (cd "../Packages/$package" && xcodebuild test -scheme "$package" \
+              -destination 'platform=iOS Simulator,name=iPhone 17' \
+              -derivedDataPath "$GITHUB_WORKSPACE/ios/MockPackerApp/build" -quiet)
+          done
       - name: Explain failed tests
         if: failure()
         run: xcrun xcresulttool get test-results summary --path build/tests.xcresult

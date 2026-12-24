@@ -3,9 +3,20 @@ import PackageDescription
 
 let package = Package(
     name: "MockPackerUIStyle",
-    platforms: [.iOS(.v17)],
-    products: [.library(name: "MockPackerUIStyle", targets: ["MockPackerUIStyle"])],
+    platforms: [
+        .iOS(.v17),
+        .macOS(.v14),
+    ],
+    products: [
+        .library(
+            name: "MockPackerUIStyle",
+            targets: ["MockPackerUIStyle"]
+        ),
+    ],
     targets: [
-        .target(name: "MockPackerUIStyle"),
+        .target(
+            name: "MockPackerUIStyle",
+            path: "Sources/MockPackerUIStyle"
+        ),
     ]
 )
