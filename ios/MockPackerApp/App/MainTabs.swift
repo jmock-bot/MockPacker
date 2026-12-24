@@ -63,7 +63,7 @@ private struct FeatureScreen: View {
     private var comingSoon: some View {
         ContentUnavailableView(
             "\(tab.title) isn’t ready yet", systemImage: tab.symbol,
-            description: Text("Use the MockPacker website for now.")
+            description: Text("Use the MockPacker website for now.").foregroundColor(.primary.opacity(0.7))
         )
     }
 }

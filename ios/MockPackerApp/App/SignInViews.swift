@@ -4,6 +4,11 @@ import SwiftUI
 /// The same minimum as the website.
 private let minimumPasswordLength = 8
 
+// Use the adaptive label color rather than the very faint default field prompt.
+private func fieldPrompt(_ title: LocalizedStringKey) -> Text {
+    Text(title).foregroundColor(.primary.opacity(0.7))
+}
+
 struct SignInView: View {
     private enum Page: Hashable { case createAccount, emailLink, resetPassword }
 
@@ -20,7 +25,7 @@ struct SignInView: View {
                 }
                 Section {
                     EmailField(email: $email)
-                    SecureField("Password", text: $password)
+                    SecureField("Password", text: $password, prompt: fieldPrompt("Password"))
                         .textContentType(.password)
                         .submitLabel(.go)
                         .onSubmit(signIn)
@@ -74,9 +79,9 @@ private struct CreateAccountView: View {
     var body: some View {
         Form {
             Section {
-                TextField("Name", text: $name).textContentType(.name)
+                TextField("Name", text: $name, prompt: fieldPrompt("Name")).textContentType(.name)
                 EmailField(email: $email)
-                SecureField("Password", text: $password).textContentType(.newPassword)
+                SecureField("Password", text: $password, prompt: fieldPrompt("Password")).textContentType(.newPassword)
             } footer: {
                 Text("Your trip group sees your name. Use at least \(minimumPasswordLength) characters for your password.")
             }
@@ -125,7 +130,7 @@ struct NewPasswordView: View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField("New password", text: $password).textContentType(.newPassword)
+                    SecureField("New password", text: $password, prompt: fieldPrompt("New password")).textContentType(.newPassword)
                 } footer: {
                     Text("Use at least \(minimumPasswordLength) characters.")
                 }
@@ -152,7 +157,7 @@ private struct EmailField: View {
     @Binding var email: String
 
     var body: some View {
-        TextField("Email", text: $email)
+        TextField("Email", text: $email, prompt: fieldPrompt("Email"))
             .textContentType(.username)
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
@@ -174,7 +179,19 @@ private struct SubmitButton: View {
                 if model.isWorking { ProgressView() }
             }
         }
+        .buttonStyle(SubmitRowStyle())
         .disabled(!isReady)
+    }
+}
+
+private struct SubmitRowStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(Rectangle())
+            .foregroundStyle(isEnabled ? Color.accentColor : Color.primary.opacity(0.7))
+            .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
 
