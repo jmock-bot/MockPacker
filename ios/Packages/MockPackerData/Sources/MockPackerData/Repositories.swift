@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerContracts
 
 public enum Resource: String, CaseIterable, Sendable {
   case trips, profiles
@@ -21,37 +22,32 @@ public enum Resource: String, CaseIterable, Sendable {
     }
   }
 }
-public struct ChatCursor: Sendable {
-  let timestamp: String, id: UUID
-  public init(createdAt: String, id: UUID) throws {
-    // Keep Postgres microseconds. Re-encoding via Date loses the tie boundary.
-    guard
-      createdAt.range(
-        of: #"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?(Z|\+00:00)$"#,
-        options: .regularExpression) != nil
-    else { throw ServiceError.invalidInput }
-    timestamp = createdAt.replacingOccurrences(of: "+00:00", with: "Z")
-    self.id = id
+extension ChatCursor {
+  init(createdAt: String, id: UUID) throws {
+    try self.init(createdAt: DatabaseTimestamp(createdAt), id: id)
   }
-}
-
-public struct ImportedLine: Encodable, Sendable {
-  let author_name: String?, body: String
-  public init(sender: String?, body: String) {
-    author_name = sender
-    self.body = body
-  }
+  var timestamp: String { createdAt.rawValue.replacingOccurrences(of: "+00:00", with: "Z") }
 }
 
 extension Gateway {
-  public func rows<Row: Decodable & Sendable>(
+  func rows<Row: Decodable & Sendable>(
     _ resource: Resource, in scope: Scope, as type: Row.Type, offset: Int = 0, limit: Int = 100
   ) async throws -> [Row] {
     guard resource != .chat, offset >= 0, (1...500).contains(limit) else {
       throw ServiceError.invalidInput
     }
     var query = try resource.filters(scope)
-    let order = [.feed, .notifications].contains(resource) ? "created_at.desc,id.desc" : "id.asc"
+    let order: String =
+      switch resource {
+      case .trips: "start_date.asc,id.asc"
+      case .members, .comments: "created_at.asc,id.asc"
+      case .stops: "sort.asc,id.asc"
+      case .activities: "date.asc,start_time.asc,id.asc"
+      case .packing: "category.asc,name.asc,id.asc"
+      case .outfits, .themes: "date.asc,id.asc"
+      case .feed, .notifications, .photos, .shipments: "created_at.desc,id.desc"
+      default: "id.asc"
+      }
     query += [
       .init(name: "order", value: order), .init(name: "limit", value: String(limit)),
       .init(name: "offset", value: String(offset)),
@@ -59,10 +55,10 @@ extension Gateway {
     return try JSONDecoder().decode(
       [Row].self, from: await request(scope, resource.path, query: query))
   }
-  public func chat<Row: Decodable & Sendable>(
+  func chat<Row: Decodable & Sendable>(
     in scope: Scope, before cursor: ChatCursor? = nil, limit: Int = 50, as type: Row.Type
   ) async throws -> [Row] {
-    guard (1...100).contains(limit) else { throw ServiceError.invalidInput }
+    guard (1...101).contains(limit) else { throw ServiceError.invalidInput }
     var query = try Resource.chat.filters(scope)
     query += [
       .init(name: "order", value: "created_at.desc,id.desc"),
@@ -79,33 +75,35 @@ extension Gateway {
     return try JSONDecoder().decode(
       [Row].self, from: await request(scope, Resource.chat.path, query: query))
   }
-  public func sendMessage(_ text: String, in scope: Scope) async throws {
+  func sendMessage(_ text: String, in scope: Scope) async throws {
+    guard sending.insert(text).inserted else { throw RepositoryError.conflict }
+    defer { sending.remove(text) }
     let payload = [
       "trip_id": try scope.tripID(), "author_id": scope.user.uuidString, "kind": "message",
       "body": text,
     ]
     _ = try await mutate(.chat, in: scope, method: "POST", payload: JSONEncoder().encode(payload))
   }
-  public func redeem(_ code: String, in scope: Scope) async throws -> UUID {
+  func redeem(_ code: String, in scope: Scope) async throws -> UUID {
     let data = try await request(
       scope, "rest/v1/rpc/redeem_trip_invite", method: "POST",
       body: JSONEncoder().encode(["p_code": code]))
     return try JSONDecoder().decode(UUID.self, from: data)
   }
-  public func inviteCode(member: UUID, in scope: Scope) async throws -> String {
+  func inviteCode(member: UUID, in scope: Scope) async throws -> String {
     let data = try await request(
       scope, "rest/v1/rpc/trip_invite_code", method: "POST",
       body: JSONEncoder().encode(["p_member": member]))
     return try JSONDecoder().decode(String.self, from: data)
   }
-  public func importChat(_ lines: [ImportedLine], in scope: Scope) async throws {
+  func importChat(_ lines: [ImportedLine], in scope: Scope) async throws {
     struct Input: Encodable { let p_trip: String, p_lines: [ImportedLine] }
     guard (1...2000).contains(lines.count) else { throw ServiceError.invalidInput }
     let payload = Input(p_trip: try scope.tripID(), p_lines: lines)
     _ = try await request(
       scope, "rest/v1/rpc/import_trip_chat", method: "POST", body: JSONEncoder().encode(payload))
   }
-  public func seedDemo(in scope: Scope) async throws -> UUID {
+  func seedDemo(in scope: Scope) async throws -> UUID {
     let data = try await request(
       scope, "rest/v1/rpc/seed_demo_trip", method: "POST", body: Data("{}".utf8))
     return try JSONDecoder().decode(UUID.self, from: data)
@@ -129,7 +127,7 @@ extension Gateway {
   }
 
   // Encode contract write projections, never whole DB records. RLS remains authoritative.
-  public func insert(_ table: Resource, fields: some Encodable & Sendable, in scope: Scope)
+  func insert(_ table: Resource, fields: some Encodable & Sendable, in scope: Scope)
     async throws -> UUID
   {
     guard ![.profiles, .chat, .notifications, .feed, .trips].contains(table) else {
@@ -144,10 +142,12 @@ extension Gateway {
     case .packing, .outfits, .themes: object["created_by"] = scope.user.uuidString
     default: break
     }
-    return try await mutate(
+    let inserted = try await mutate(
       table, in: scope, method: "POST", payload: JSONSerialization.data(withJSONObject: object))
+    if table == .shipments { try await syncBag(object, in: scope, shipment: inserted) }
+    return inserted
   }
-  public func update(
+  func update(
     _ table: Resource, id: UUID, fields: some Encodable & Sendable, in scope: Scope
   ) async throws {
     guard ![.chat, .feed, .votes, .reactions].contains(table) else {
@@ -160,8 +160,22 @@ extension Gateway {
     _ = try await mutate(
       table, in: scope, method: "PATCH", id: id,
       payload: JSONSerialization.data(withJSONObject: object))
+    if table == .shipments { try await syncBag(object, in: scope, shipment: id) }
   }
-  public func remove(_ table: Resource, id: UUID, in scope: Scope) async throws {
+  // The shipment is already committed. Do not retry an insert on partial failure.
+  private func syncBag(_ fields: [String: Any], in scope: Scope, shipment: UUID) async throws {
+    let statuses = [
+      "order_placed": "ordered", "preparing": "ordered", "shipped": "shipped",
+      "in_transit": "shipped", "out_for_delivery": "shipped", "delivered": "delivered",
+    ]
+    guard let raw = fields["packing_item_id"] as? String, let item = UUID(uuidString: raw),
+      let status = fields["status"] as? String, let mapped = statuses[status]
+    else { return }
+    do { try await update(.packing, id: item, fields: ["status": mapped], in: scope) } catch {
+      throw ServiceError.shipmentSavedBagPending(shipment)
+    }
+  }
+  func remove(_ table: Resource, id: UUID, in scope: Scope) async throws {
     guard ![.chat, .feed, .profiles, .trips, .notifications].contains(table) else {
       throw ServiceError.invalidInput
     }
@@ -180,7 +194,7 @@ extension Gateway {
     return object
   }
   // Use a caller-persisted ID. If response is lost, verify ownership before resuming.
-  public func createTrip(id: UUID, fields: some Encodable & Sendable, in scope: Scope) async throws
+  func createTrip(id: UUID, fields: some Encodable & Sendable, in scope: Scope) async throws
     -> UUID
   {
     guard scope.trip == nil else { throw ServiceError.invalidInput }
@@ -190,7 +204,7 @@ extension Gateway {
     return try await mutate(
       .trips, in: scope, method: "POST", payload: JSONSerialization.data(withJSONObject: object))
   }
-  public func ownsTrip(_ id: UUID, in scope: Scope) async throws -> Bool {
+  func ownsTrip(_ id: UUID, in scope: Scope) async throws -> Bool {
     let data = try await request(
       scope, Resource.trips.path,
       query: [

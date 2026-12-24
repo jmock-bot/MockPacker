@@ -5,6 +5,7 @@ public enum ServiceError: Error, Equatable {
   case invalidConfiguration, staleScope, invalidInput, invalidResponse, missingCapability,
     accessDenied
   case http(Int)
+  case shipmentSavedBagPending(UUID)
 }
 
 public struct Environment: Sendable {
@@ -19,7 +20,8 @@ public struct Environment: Sendable {
     guard let host = project.host?.lowercased(),
       host.wholeMatch(of: /[a-z0-9-]+\.supabase\.co/) != nil,
       host != "ffvipaaexshkqqsmhvxf.supabase.co", project.port == nil,
-      let site = netlify.host?.lowercased(), !site.hasSuffix("."),
+      let site = netlify.host?.lowercased(), !site.hasSuffix("."), netlify.port == nil,
+      site != host,
       !["mockpacker.com", "www.mockpacker.com", "mockpacker.netlify.app"].contains(site),
       publishableKey.wholeMatch(of: /sb_publishable_[A-Za-z0-9_-]+/)
         != nil
@@ -32,6 +34,10 @@ public struct Environment: Sendable {
 
 protocol SessionProvider: Sendable {
   func credentials() async throws -> (UUID, String)
+  func renew() async throws
+}
+extension SessionProvider {
+  func renew() async throws { throw ServiceError.accessDenied }
 }
 public final class NativeSession: SessionProvider, Sendable {
   let client: SupabaseClient
@@ -84,6 +90,7 @@ public final class NativeSession: SessionProvider, Sendable {
     _ = try await client.auth.update(user: .init(password: password))
   }
   public func refresh() async throws -> UUID { try await client.auth.refreshSession().user.id }
+  func renew() async throws { _ = try await refresh() }
   public func apple(idToken: String, nonce: String) async throws -> UUID {
     try await client.auth.signInWithIdToken(
       credentials: .init(provider: .apple, idToken: idToken, nonce: nonce)

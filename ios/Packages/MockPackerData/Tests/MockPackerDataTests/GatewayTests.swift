@@ -1,3 +1,4 @@
+import MockPackerContracts
 import XCTest
 
 @testable import MockPackerData
@@ -11,9 +12,14 @@ private actor Fake: Transport, SessionProvider {
   var requests: [URLRequest] = []
   var replies: [(String, Int)]
   var switchAfterSend = false
+  var refreshes = 0
+  func renew() async throws {
+    refreshes += 1
+    try await Task.sleep(for: .milliseconds(15))
+  }
   init(_ replies: [(String, Int)]) { self.replies = replies }
   func switchOnSend() { switchAfterSend = true }
-  func credentials() -> (UUID, String) { (user, "fixture") }
+  func credentials() -> (UUID, String) { (user, refreshes == 0 ? "fixture" : "fresh") }
   func send(_ request: URLRequest) throws -> (Data, Int) {
     requests.append(request)
     if switchAfterSend { user = UUID() }
@@ -58,6 +64,109 @@ private actor Fake: Transport, SessionProvider {
         "trip_id": trip.uuidString.lowercased(),
       ])
     XCTAssertThrowsError(try ChatCursor(createdAt: "bad", id: id))
+  }
+  private func row(_ name: String, tripID: UUID, id: UUID) throws -> String {
+    let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .appendingPathComponent(
+        "../../../MockPackerContracts/Tests/MockPackerContractsTests/Fixtures/rows.json"
+      ).standardizedFileURL
+    let fixtures =
+      try JSONSerialization.jsonObject(with: Data(contentsOf: path)) as! [String: [String: Any]]
+    var value = try XCTUnwrap(fixtures[name])
+    value["id"] = id.uuidString
+    if value["trip_id"] != nil { value["trip_id"] = tripID.uuidString }
+    return String(decoding: try JSONSerialization.data(withJSONObject: value), as: UTF8.self)
+  }
+  func testTypedTripListSelectionPatchAndSwitch() async throws {
+    let other = UUID()
+    let first = try row("Trip", tripID: trip, id: trip)
+    let second = try row("Trip", tripID: other, id: other)
+    let item = try row("PackingItem", tripID: trip, id: id)
+    let (api, s, f) = try await setup([
+      ("[\(first),\(second)]", 200), ("[\(first)]", 200), ("[\(item)]", 200),
+      ("[{\"id\":\"\(id)\"}]", 200), ("[\(item)]", 200),
+    ])
+    let list = try await api.activate()
+    let trips = try await NativeRepositories(gateway: api, scope: list).trips(
+      userID: s.user, page: PageRequest())
+    XCTAssertEqual(trips.map(\.id), [trip, other])
+    let a = TripScope(userID: s.user, tripID: trip)
+    let repo = try await NativeRepositories(gateway: api, scope: api.activate(trip: trip))
+    let detail = try await repo.trip(in: a)
+    XCTAssertEqual(detail.startDate, trips[0].startDate)
+    let items = try await repo.packingItems(in: a, page: PageRequest())
+    XCTAssertTrue(items[0].facts.packed)
+    try await repo.updatePackingItem(id: id, fields: .init(packed: false, notes: .clear), in: a)
+    let requests = await f.requests
+    XCTAssertTrue(requests[0].url!.absoluteString.contains("start_date.asc,id.asc"))
+    XCTAssertTrue(requests[2].url!.absoluteString.contains("category.asc,name.asc,id.asc"))
+    let patch = try JSONSerialization.jsonObject(with: requests[3].httpBody!) as! [String: Any]
+    XCTAssertEqual(Set(patch.keys), ["packed", "notes"])
+    XCTAssertTrue(patch["notes"] is NSNull)
+    XCTAssertEqual(patch["packed"] as? Bool, false)
+    let b = try await NativeRepositories(gateway: api, scope: api.activate(trip: other))
+    do {
+      _ = try await repo.trip(in: a)
+      XCTFail()
+    } catch RepositoryError.staleScope {}
+    do {
+      _ = try await b.packingItems(in: .init(userID: s.user, tripID: other), page: PageRequest())
+      XCTFail()
+    } catch RepositoryError.invalidResponse {}
+  }
+  func testChatTiesAndExpiredInvitation() async throws {
+    let first = try row("ChatMessage", tripID: trip, id: id)
+    let second = try row("ChatMessage", tripID: trip, id: UUID())
+    let (api, s, f) = try await setup([
+      ("[\(first),\(second)]", 200), ("[\(second)]", 200),
+      (#"{"message":"That invitation has expired"}"#, 400),
+    ])
+    let repo = NativeRepositories(gateway: api, scope: s)
+    let key = TripScope(userID: s.user, tripID: trip)
+    let page = try await repo.chat(in: key, before: nil, limit: 1)
+    XCTAssertEqual(page.nextCursor?.id, id)
+    let last = try await repo.chat(in: key, before: page.nextCursor, limit: 1)
+    XCTAssertNil(last.nextCursor)
+    XCTAssertNotEqual(page.messages.first?.id, last.messages.first?.id)
+    let url = await f.requests[1].url!.absoluteString
+    XCTAssertTrue(url.contains(".123456Z,id.lt."))
+    do {
+      _ = try await repo.redeem(InviteCode("fixture"), userID: s.user)
+      XCTFail()
+    } catch InvitationFailure.expired {}
+  }
+  func testConcurrentUnauthorizedReadsRefreshOnceAndDoNotReplayWrites() async throws {
+    let (api, s, f) = try await setup([("", 401), ("", 401), ("[]", 200), ("[]", 200), ("", 401)])
+    async let a = api.rows(.packing, in: s, as: String.self)
+    async let b = api.rows(.members, in: s, as: String.self)
+    _ = try await (a, b)
+    try await error(.accessDenied) {
+      try await api.update(.packing, id: id, fields: ["packed": true], in: s)
+    }
+    let calls = await f.refreshes
+    XCTAssertEqual(calls, 1)
+    let requests = await f.requests
+    XCTAssertEqual(requests.filter { $0.httpMethod == "PATCH" }.count, 1)
+    XCTAssertEqual(requests.last?.value(forHTTPHeaderField: "Authorization"), "Bearer fresh")
+  }
+  func testShipmentMapsLinkedItemAndPartialFailure() async throws {
+    let item = UUID()
+    let ack = "[{\"id\":\"\(id)\"}]"
+    let (api, s, f) = try await setup([
+      (ack, 200), ("[{\"id\":\"\(item)\"}]", 200), (ack, 201), ("", 403),
+    ])
+    let fields = ["packing_item_id": item.uuidString, "status": "out_for_delivery"]
+    try await api.update(.shipments, id: id, fields: fields, in: s)
+    try await error(.shipmentSavedBagPending(id)) {
+      _ = try await api.insert(.shipments, fields: fields, in: s)
+    }
+    let requests = await f.requests
+    XCTAssertEqual(
+      requests.map { $0.url!.lastPathComponent },
+      ["shipments", "packing_items", "shipments", "packing_items"])
+    XCTAssertEqual(
+      try JSONDecoder().decode([String: String].self, from: requests[1].httpBody!),
+      ["status": "shipped"])
   }
   func testRPCs() async throws {
     let (api, s, f) = try await setup([
