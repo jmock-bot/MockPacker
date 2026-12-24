@@ -1,6 +1,10 @@
 import Foundation
 import Supabase
 
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
+
 public enum ServiceError: Error, Equatable {
   case invalidConfiguration, staleScope, invalidInput, invalidResponse, missingCapability,
     accessDenied
@@ -52,14 +56,18 @@ public final class NativeSession: SessionProvider, Sendable {
     }
   #endif
 
-  init(environment: Environment, callback: URL, storage: any AuthLocalStorage) {
+  init(
+    environment: Environment, callback: URL, storage: any AuthLocalStorage,
+    transport: URLSession = URLSession(configuration: .ephemeral)
+  ) {
     self.environment = environment
     self.callback = callback
     client = SupabaseClient(
       supabaseURL: environment.project, supabaseKey: environment.key,
       options: .init(
         auth: .init(
-          storage: storage, redirectToURL: callback, flowType: .pkce, autoRefreshToken: true)))
+          storage: storage, redirectToURL: callback, flowType: .pkce, autoRefreshToken: true),
+        global: .init(session: transport)))
   }
   func credentials() async throws -> (UUID, String) {
     let session = try await client.auth.session
