@@ -3,13 +3,19 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:core": "tsc -p packages/core",
+    "test": "npm test -w @mockpacker/core"
   },
   "dependencies": {
+    "@mockpacker/core": "*",
     "@supabase/server": "^1.4.0",
     "@supabase/supabase-js": "^2.45.4",
     "react": "^18.3.1",

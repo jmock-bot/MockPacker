@@ -1,0 +1,1530 @@
+{
+  "weekendByCar": [
+    {
+      "name": "Driver’s license / ID",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Lodging confirmation",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Travel insurance details",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tops / shirts",
+      "category": "Clothing",
+      "qty": 3,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Bottoms (pants / shorts / skirts)",
+      "category": "Clothing",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sleepwear",
+      "category": "Clothing",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Underwear",
+      "category": "Undergarments",
+      "qty": 3,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Socks",
+      "category": "Undergarments",
+      "qty": 3,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Everyday walking shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Toiletry kit (toothbrush, toothpaste, deodorant)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Hair care / grooming",
+      "category": "Grooming",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Personal medications",
+      "category": "Medication",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "In carry-on, original containers"
+    },
+    {
+      "name": "Phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Portable power bank",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Car snacks + drinks",
+      "category": "Food and snacks",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "need",
+      "last_minute": true
+    },
+    {
+      "name": "Car phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "First-aid kit",
+      "category": "Emergency supplies",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Reusable water bottle",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    }
+  ],
+  "businessFlightCold": [
+    {
+      "name": "Driver’s license / ID",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Boarding passes (mobile or printed)",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Lodging confirmation",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Travel insurance details",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Business cards",
+      "category": "Work equipment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tops / shirts",
+      "category": "Clothing",
+      "qty": 4,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Bottoms (pants / shorts / skirts)",
+      "category": "Clothing",
+      "qty": 3,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sleepwear",
+      "category": "Clothing",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Underwear",
+      "category": "Undergarments",
+      "qty": 4,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Socks",
+      "category": "Undergarments",
+      "qty": 4,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Everyday walking shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Warm coat",
+      "category": "Outerwear",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "notes": "Lows near 30°F",
+      "last_minute": false
+    },
+    {
+      "name": "Toiletry kit (toothbrush, toothpaste, deodorant)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "Carry-on liquids ≤ 3.4 oz / 100 ml"
+    },
+    {
+      "name": "Hair care / grooming",
+      "category": "Grooming",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Personal medications",
+      "category": "Medication",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "In carry-on, original containers"
+    },
+    {
+      "name": "Phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Portable power bank",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Laptop + charger",
+      "category": "Work equipment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Luggage tags",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Packing cubes",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Headphones for the flight",
+      "category": "Entertainment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Business attire",
+      "category": "Clothing",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "business"
+    },
+    {
+      "name": "First-aid kit",
+      "category": "Emergency supplies",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Reusable water bottle",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    }
+  ],
+  "internationalTwoWeeks": [
+    {
+      "name": "Passport",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Visa / entry documents (if required)",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Boarding passes (mobile or printed)",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Lodging confirmation",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Travel insurance details",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tops / shirts",
+      "category": "Clothing",
+      "qty": 10,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Bottoms (pants / shorts / skirts)",
+      "category": "Clothing",
+      "qty": 6,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sleepwear",
+      "category": "Clothing",
+      "qty": 3,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Underwear",
+      "category": "Undergarments",
+      "qty": 12,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Socks",
+      "category": "Undergarments",
+      "qty": 12,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Everyday walking shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Light jacket or sweater",
+      "category": "Outerwear",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "notes": "Cool evenings around 55°F",
+      "last_minute": false
+    },
+    {
+      "name": "Rain jacket or travel umbrella",
+      "category": "Outerwear",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "notes": "Rain chance up to 40%",
+      "last_minute": false
+    },
+    {
+      "name": "Sunglasses",
+      "category": "Destination-specific",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sunscreen",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "need",
+      "last_minute": false
+    },
+    {
+      "name": "Toiletry kit (toothbrush, toothpaste, deodorant)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "Carry-on liquids ≤ 3.4 oz / 100 ml"
+    },
+    {
+      "name": "Hair care / grooming",
+      "category": "Grooming",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Personal medications",
+      "category": "Medication",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "In carry-on, original containers"
+    },
+    {
+      "name": "Phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Portable power bank",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Power adapter (international)",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "need",
+      "last_minute": false
+    },
+    {
+      "name": "Luggage tags",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Packing cubes",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Headphones for the flight",
+      "category": "Entertainment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Hiking shoes / trail runners",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "hiking"
+    },
+    {
+      "name": "Daypack + water bottle",
+      "category": "Outdoor equipment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "hiking"
+    },
+    {
+      "name": "Bug spray",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "need",
+      "last_minute": false,
+      "activityKind": "hiking"
+    },
+    {
+      "name": "First-aid kit",
+      "category": "Emergency supplies",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Reusable water bottle",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    }
+  ],
+  "familyBeachWithLaundry": [
+    {
+      "name": "Driver’s license / ID",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Lodging confirmation",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Travel insurance details",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tops / shirts",
+      "category": "Clothing",
+      "qty": 6,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Bottoms (pants / shorts / skirts)",
+      "category": "Clothing",
+      "qty": 4,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sleepwear",
+      "category": "Clothing",
+      "qty": 3,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Underwear",
+      "category": "Undergarments",
+      "qty": 10,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Socks",
+      "category": "Undergarments",
+      "qty": 10,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Everyday walking shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sunglasses",
+      "category": "Destination-specific",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sunscreen",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "need",
+      "last_minute": false
+    },
+    {
+      "name": "Toiletry kit (toothbrush, toothpaste, deodorant)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Hair care / grooming",
+      "category": "Grooming",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Personal medications",
+      "category": "Medication",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "In carry-on, original containers"
+    },
+    {
+      "name": "Phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Portable power bank",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Car snacks + drinks",
+      "category": "Food and snacks",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "need",
+      "last_minute": true
+    },
+    {
+      "name": "Car phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Laundry detergent pods",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "need",
+      "last_minute": false
+    },
+    {
+      "name": "Swimsuit",
+      "category": "Clothing",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "Beach towel / cover-up",
+      "category": "Activity-specific",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "Sandals / flip-flops",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "Sunscreen (reef-safe)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "need",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "Formal outfit (suit / dress)",
+      "category": "Clothing",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "formal_dinner",
+      "notes": "Garment bag recommended"
+    },
+    {
+      "name": "Dress shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "formal_dinner"
+    },
+    {
+      "name": "Kids’ entertainment (tablet, books, games)",
+      "category": "Children's items",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Kids’ snacks",
+      "category": "Children's items",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "need",
+      "last_minute": true
+    },
+    {
+      "name": "First-aid kit",
+      "category": "Emergency supplies",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Reusable water bottle",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    }
+  ],
+  "campingSki": [
+    {
+      "name": "Driver’s license / ID",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Lodging confirmation",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Travel insurance details",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tops / shirts",
+      "category": "Clothing",
+      "qty": 6,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Bottoms (pants / shorts / skirts)",
+      "category": "Clothing",
+      "qty": 4,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sleepwear",
+      "category": "Clothing",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Underwear",
+      "category": "Undergarments",
+      "qty": 6,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Socks",
+      "category": "Undergarments",
+      "qty": 6,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Everyday walking shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Warm coat",
+      "category": "Outerwear",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "notes": "Lows near 12°F",
+      "last_minute": false
+    },
+    {
+      "name": "Rain jacket or travel umbrella",
+      "category": "Outerwear",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "notes": "Rain chance up to 60%",
+      "last_minute": false
+    },
+    {
+      "name": "Toiletry kit (toothbrush, toothpaste, deodorant)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Hair care / grooming",
+      "category": "Grooming",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Personal medications",
+      "category": "Medication",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "In carry-on, original containers"
+    },
+    {
+      "name": "Phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Portable power bank",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tent + stakes",
+      "category": "Outdoor equipment",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "camping"
+    },
+    {
+      "name": "Sleeping bags",
+      "category": "Outdoor equipment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "camping"
+    },
+    {
+      "name": "Headlamp / flashlight",
+      "category": "Outdoor equipment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "camping"
+    },
+    {
+      "name": "Golf clubs + glove + polo",
+      "category": "Sports equipment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "golf"
+    },
+    {
+      "name": "Ski jacket + snow pants",
+      "category": "Outerwear",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "skiing"
+    },
+    {
+      "name": "Base layers + gloves + goggles",
+      "category": "Sports equipment",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "skiing"
+    },
+    {
+      "name": "Athletic wear + sneakers",
+      "category": "Clothing",
+      "qty": 3,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "exercise"
+    },
+    {
+      "name": "Camera + memory cards",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "photography"
+    },
+    {
+      "name": "Going-out outfit",
+      "category": "Clothing",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "nightlife"
+    },
+    {
+      "name": "First-aid kit",
+      "category": "Emergency supplies",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Reusable water bottle",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    }
+  ],
+  "cruise": [
+    {
+      "name": "Driver’s license / ID",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Cruise boarding documents",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Lodging confirmation",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Travel insurance details",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tops / shirts",
+      "category": "Clothing",
+      "qty": 8,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Bottoms (pants / shorts / skirts)",
+      "category": "Clothing",
+      "qty": 5,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sleepwear",
+      "category": "Clothing",
+      "qty": 3,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Underwear",
+      "category": "Undergarments",
+      "qty": 8,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Socks",
+      "category": "Undergarments",
+      "qty": 8,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Everyday walking shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Toiletry kit (toothbrush, toothpaste, deodorant)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Hair care / grooming",
+      "category": "Grooming",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Personal medications",
+      "category": "Medication",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "In carry-on, original containers"
+    },
+    {
+      "name": "Phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Portable power bank",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Swimsuit",
+      "category": "Clothing",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "Beach towel / cover-up",
+      "category": "Activity-specific",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "Sandals / flip-flops",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "Sunscreen (reef-safe)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "need",
+      "last_minute": false,
+      "activityKind": "beach"
+    },
+    {
+      "name": "First-aid kit",
+      "category": "Emergency supplies",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Reusable water bottle",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    }
+  ],
+  "zeroDays": [
+    {
+      "name": "Driver’s license / ID",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Lodging confirmation",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Travel insurance details",
+      "category": "Travel documents",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Tops / shirts",
+      "category": "Clothing",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Bottoms (pants / shorts / skirts)",
+      "category": "Clothing",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Sleepwear",
+      "category": "Clothing",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Underwear",
+      "category": "Undergarments",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Socks",
+      "category": "Undergarments",
+      "qty": 2,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Everyday walking shoes",
+      "category": "Shoes",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Toiletry kit (toothbrush, toothpaste, deodorant)",
+      "category": "Toiletries",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Hair care / grooming",
+      "category": "Grooming",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Personal medications",
+      "category": "Medication",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true,
+      "notes": "In carry-on, original containers"
+    },
+    {
+      "name": "Phone charger",
+      "category": "Chargers",
+      "qty": 1,
+      "perTraveler": true,
+      "required": true,
+      "status": "own",
+      "last_minute": true
+    },
+    {
+      "name": "Portable power bank",
+      "category": "Electronics",
+      "qty": 1,
+      "perTraveler": false,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "First-aid kit",
+      "category": "Emergency supplies",
+      "qty": 1,
+      "perTraveler": false,
+      "required": true,
+      "status": "own",
+      "last_minute": false
+    },
+    {
+      "name": "Reusable water bottle",
+      "category": "Other",
+      "qty": 1,
+      "perTraveler": true,
+      "required": false,
+      "status": "own",
+      "last_minute": false
+    }
+  ]
+}
