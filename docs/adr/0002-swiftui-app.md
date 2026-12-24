@@ -65,9 +65,9 @@ falling back to the sample account.
 ## Sign-in
 
 - Supabase user IDs stay the account identity, so web and iOS show the same trips.
-- The app uses an `AuthClient` protocol for email and password, email links,
-  password reset, Apple and Google. `MockPackerData` provides the live version.
-  When Contracts defines this protocol, the app adopts it and deletes its own.
+- The app uses the `AuthClient` protocol from Contracts for email and password,
+  email links, password reset, Apple and Google. `MockPackerData` provides the
+  live version.
 - The live version must use PKCE and keep the session in the Keychain. Both are
   requirements on #22; nothing here checks them yet.
 - The app acts only on `/join/<code>` links from the MockPacker websites and on
@@ -78,8 +78,8 @@ falling back to the sample account.
 
 ## Merge order
 
-Contracts, Core and this shell can merge in any order. Then Data and UIStyle, then
-the feature screens. Everything merges into `ios/integration` by reviewed pull
+Contracts, Core, Data and the app shell come first, then UIStyle and the feature
+screens. Everything merges into `ios/integration` by reviewed pull
 request, and from there to `main`.
 
 ## Still open

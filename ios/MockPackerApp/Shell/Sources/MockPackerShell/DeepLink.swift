@@ -1,20 +1,5 @@
 import Foundation
-
-/// A trip invitation code. It works like a password until it is used, so printing
-/// or logging one never shows its value.
-public struct InviteCode: Hashable, Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
-    public let value: String
-
-    /// Accepts the codes the database creates: lowercase hex, 18 or 32 characters.
-    public init?(_ text: String) {
-        guard text.wholeMatch(of: /[0-9a-f]{18}|[0-9a-f]{32}/) != nil else { return nil }
-        value = text
-    }
-
-    public var description: String { "InviteCode(hidden)" }
-    public var debugDescription: String { description }
-    public var customMirror: Mirror { Mirror(self, children: []) }
-}
+import MockPackerContracts
 
 /// The only links the app acts on. Anything else is ignored.
 public enum DeepLink: Equatable, Sendable {
@@ -35,9 +20,9 @@ public enum DeepLink: Equatable, Sendable {
         let path = parts.path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
 
         if scheme == "https", Self.websiteHosts.contains(host), path.count == 2, path[0] == "join",
-           let code = InviteCode(path[1]) {
+           let code = Self.inviteCode(path[1]) {
             self = .invite(code)
-        } else if scheme == appScheme, host == "join", path.count == 1, let code = InviteCode(path[0]) {
+        } else if scheme == appScheme, host == "join", path.count == 1, let code = Self.inviteCode(path[0]) {
             self = .invite(code)
         } else if scheme == appScheme, host == "auth", path == ["callback"] {
             self = .signIn(url)
@@ -46,5 +31,11 @@ public enum DeepLink: Equatable, Sendable {
         } else {
             return nil
         }
+    }
+
+    /// Accepts the codes the database creates: lowercase hex, 18 or 32 characters.
+    private static func inviteCode(_ text: String) -> InviteCode? {
+        guard text.wholeMatch(of: /[0-9a-f]{18}|[0-9a-f]{32}/) != nil else { return nil }
+        return try? InviteCode(text)
     }
 }
