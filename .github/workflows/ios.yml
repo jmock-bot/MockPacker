@@ -51,8 +51,9 @@ jobs:
 
   simulator:
     name: iPhone simulator tests
-    runs-on: macos-26
-    timeout-minutes: 45
+    # Jobs for GitHub's Apple silicon Macs were dropped after 15 minutes without a machine.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ios/MockPackerApp
