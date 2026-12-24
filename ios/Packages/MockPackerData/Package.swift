@@ -6,6 +6,7 @@ let package = Package(
   products: [.library(name: "MockPackerData", targets: ["MockPackerData"])],
   dependencies: [
     .package(path: "../MockPackerContracts"), .package(path: "../MockPackerCore"),
+    .package(url: "https://github.com/apple/swift-crypto.git", from: "4.5.2"),
     .package(url: "https://github.com/supabase/supabase-swift.git", exact: "2.56.0"),
   ],
   targets: [
@@ -13,6 +14,7 @@ let package = Package(
       name: "MockPackerData",
       dependencies: [
         "MockPackerContracts", "MockPackerCore",
+        .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "Supabase", package: "supabase-swift"),
       ]),
     .testTarget(
