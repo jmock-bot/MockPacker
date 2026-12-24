@@ -1,8 +1,10 @@
+import MockPackerContracts
 import MockPackerShell
 import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    let backend: (SignedInUser) -> TripBackend
     let isPreview: Bool
 
     var body: some View {
@@ -26,7 +28,7 @@ struct RootView: View {
                 NewPasswordView()
             case .signedIn(let user):
                 // A different account starts with fresh screens.
-                MainTabs(user: user).id(user.id)
+                MainTabs(user: user, backend: backend(user)).id(user.id)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
