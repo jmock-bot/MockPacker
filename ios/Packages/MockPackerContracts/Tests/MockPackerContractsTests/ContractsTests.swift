@@ -77,6 +77,9 @@ final class ContractsTests: XCTestCase {
         let code = try InviteCode("test_invitation")
         XCTAssertFalse(String(describing: code).contains(code.value))
         XCTAssertFalse(String(reflecting: code).contains(code.value))
+        var dumped = ""
+        dump(["invite": code], to: &dumped)
+        XCTAssertFalse(dumped.contains(code.value))
         XCTAssertThrowsError(try InviteCode("not a code"))
     }
     func testPackingPatchOmitsUnchangedAndClearsExplicitly() throws {
@@ -102,6 +105,14 @@ final class ContractsTests: XCTestCase {
         let tripJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(trip)) as? [String: Any])
         XCTAssertEqual(tripJSON["trip_type"] as? String, "group")
         XCTAssertNil(tripJSON["owner_id"])
+    }
+    func testPackingDraftKeepsShoppingDetails() throws {
+        let draft = PackingItemDraft(name: "Fixture bag", category: "travel", productURL: "https://example.com/bag",
+                                     store: "Fixture Store", estPrice: 19.5)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(draft)) as? [String: Any])
+        XCTAssertEqual(json["product_url"] as? String, "https://example.com/bag")
+        XCTAssertEqual(json["store"] as? String, "Fixture Store")
+        XCTAssertEqual(json["est_price"] as? Double, 19.5)
     }
     func testPageAndCapabilityGuards() throws {
         XCTAssertThrowsError(try PageRequest(offset: -1))
