@@ -1,6 +1,8 @@
 import Foundation
 import MockPackerContracts
 
+import enum Supabase.AuthError
+
 /// The app supplies its interactive Apple/Google presentation. It completes
 /// PKCE or nonce-bound sign-in via the same NativeSession, never a second project.
 public actor NativeAuth: AuthClient {
@@ -10,6 +12,7 @@ public actor NativeAuth: AuthClient {
   private let present: Present
   private var generation = UUID()
   private var busy = false
+  private var signingOut = false
   public init(session: NativeSession, present: @escaping Present) {
     self.session = session
     gateway = Gateway(session: session)
@@ -18,7 +21,7 @@ public actor NativeAuth: AuthClient {
   public func data() -> Gateway { gateway }
   private func perform<T: Sendable>(_ work: @Sendable () async throws -> T) async throws -> T {
     try Task.checkCancellation()
-    guard !busy else { throw RepositoryError.conflict }
+    guard !busy, !signingOut else { throw RepositoryError.conflict }
     busy = true
     defer { busy = false }
     let ticket = generation
@@ -35,7 +38,15 @@ public actor NativeAuth: AuthClient {
         throw CancellationError()
       }
       if let safe = error as? RepositoryError { throw safe }
-      if error is URLError { throw AuthError.offline }
+      if let sdk = error as? Supabase.AuthError {
+        switch sdk.errorCode {
+        case .emailNotConfirmed: throw MockPackerContracts.AuthError.emailNotConfirmed
+        case .invalidCredentials: throw MockPackerContracts.AuthError.wrongEmailOrPassword
+        case .otpExpired: throw MockPackerContracts.AuthError.linkExpired
+        default: break
+        }
+      }
+      if error is URLError { throw MockPackerContracts.AuthError.offline }
       throw RepositoryError.unauthenticated
     }
   }
@@ -85,6 +96,9 @@ public actor NativeAuth: AuthClient {
     try await perform { try await self.session.updatePassword(to: password) }
   }
   public func signOut() async throws {
+    guard !signingOut else { throw RepositoryError.conflict }
+    signingOut = true
+    defer { signingOut = false }
     generation = UUID()
     await gateway.invalidate()
     do { try await session.logout() } catch { throw RepositoryError.unavailable }

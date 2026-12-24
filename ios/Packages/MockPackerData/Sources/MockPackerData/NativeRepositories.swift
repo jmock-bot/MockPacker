@@ -252,6 +252,18 @@ public struct NativeRepositories: TripService, PackingService, PlanningService, 
     guard !text.isEmpty else { throw RepositoryError.invalidInput }
     try await checked(scope) { try await api.sendMessage(text, in: active) }
   }
+  /// Append overlapping older keyset pages without re-sorting subsecond timestamps.
+  public static func appendHistory(_ older: ChatPage, to newest: [ChatMessage], in scope: TripScope)
+    throws -> [ChatMessage]
+  {
+    var seen = Set<UUID>()
+    var result = [ChatMessage]()
+    for row in newest + older.messages {
+      guard row.tripID == scope.tripID else { throw RepositoryError.staleScope }
+      if seen.insert(row.id).inserted { result.append(row) }
+    }
+    return result
+  }
   public func importChat(_ lines: [ImportedLine], in scope: TripScope) async throws {
     try await checked(scope) { try await api.importChat(lines, in: active) }
   }

@@ -20,8 +20,17 @@ private actor Fake: Transport, SessionProvider {
   init(_ replies: [(String, Int)]) { self.replies = replies }
   func switchOnSend() { switchAfterSend = true }
   func credentials() -> (UUID, String) { (user, refreshes == 0 ? "fixture" : "fresh") }
-  func send(_ request: URLRequest) throws -> (Data, Int) {
+  private var hold = false
+  private var waiting: CheckedContinuation<Void, Never>?
+  func pause() { hold = true }
+  func release() {
+    hold = false
+    waiting?.resume()
+    waiting = nil
+  }
+  func send(_ request: URLRequest) async throws -> (Data, Int) {
     requests.append(request)
+    if hold { await withCheckedContinuation { waiting = $0 } }
     if switchAfterSend { user = UUID() }
     guard !replies.isEmpty else { throw ServiceError.invalidResponse }
     let (text, status) = replies.removeFirst()
@@ -82,10 +91,16 @@ private actor Fake: Transport, SessionProvider {
     let first = try row("Trip", tripID: trip, id: trip)
     let second = try row("Trip", tripID: other, id: other)
     let item = try row("PackingItem", tripID: trip, id: id)
-    let (api, s, f) = try await setup([
+    let f = Fake([
       ("[\(first),\(second)]", 200), ("[\(first)]", 200), ("[\(item)]", 200),
       ("[{\"id\":\"\(id)\"}]", 200), ("[\(item)]", 200),
     ])
+    let session = try SDKTests.fixtureSession()
+    let auth = NativeAuth(session: session) { _, _ in throw CancellationError() }
+    let signedIn = try await auth.signIn(email: "a@example.invalid", password: "fixture")
+    let api = Gateway(environment: session.environment, auth: session, transport: f)
+    let s = try await api.activate()
+    XCTAssertEqual(s.user, signedIn.id)
     let list = try await api.activate()
     let trips = try await NativeRepositories(gateway: api, scope: list).trips(
       userID: s.user, page: PageRequest())
@@ -128,6 +143,9 @@ private actor Fake: Transport, SessionProvider {
     let last = try await repo.chat(in: key, before: page.nextCursor, limit: 1)
     XCTAssertNil(last.nextCursor)
     XCTAssertNotEqual(page.messages.first?.id, last.messages.first?.id)
+    let merged = try NativeRepositories.appendHistory(
+      last, to: page.messages + last.messages, in: key)
+    XCTAssertEqual(merged, page.messages + last.messages)
     let url = await f.requests[1].url!.absoluteString
     XCTAssertTrue(url.contains(".123456Z,id.lt."))
     do {
@@ -140,14 +158,78 @@ private actor Fake: Transport, SessionProvider {
     async let a = api.rows(.packing, in: s, as: String.self)
     async let b = api.rows(.members, in: s, as: String.self)
     _ = try await (a, b)
-    try await error(.accessDenied) {
+    do {
       try await api.update(.packing, id: id, fields: ["packed": true], in: s)
-    }
+      XCTFail()
+    } catch RepositoryError.unauthenticated {}
+    try await error(.staleScope) { _ = try await api.validate(s) }
     let calls = await f.refreshes
     XCTAssertEqual(calls, 1)
     let requests = await f.requests
     XCTAssertEqual(requests.filter { $0.httpMethod == "PATCH" }.count, 1)
     XCTAssertEqual(requests.last?.value(forHTTPHeaderField: "Authorization"), "Bearer fresh")
+  }
+  func testDuplicateSendDoesNotQueueSecondPOST() async throws {
+    let (api, s, f) = try await setup([("[{\"id\":\"\(id)\"}]", 201)])
+    let repo = NativeRepositories(gateway: api, scope: s)
+    let key = TripScope(userID: s.user, tripID: trip)
+    await f.pause()
+    let first = Task { try await repo.sendMessage("test", in: key) }
+    while await f.requests.isEmpty { await Task.yield() }
+    do {
+      try await repo.sendMessage(" test ", in: key)
+      XCTFail()
+    } catch RepositoryError.conflict {}
+    await f.release()
+    try await first.value
+    let count = await f.requests.count
+    XCTAssertEqual(count, 1)
+  }
+  func testInviteRotationUsedAndViewerDenial() async throws {
+    let (api, s, f) = try await setup([
+      ("\"old\"", 200), ("\"new\"", 200),
+      (#"{"message":"That invitation was already used by someone else."}"#, 400), ("", 403),
+    ])
+    let repo = NativeRepositories(gateway: api, scope: s)
+    let key = TripScope(userID: s.user, tripID: trip)
+    let original = try await repo.inviteCode(memberID: id, in: key)
+    let renewed = try await repo.inviteCode(memberID: id, in: key)
+    XCTAssertNotEqual(original, renewed)
+    XCTAssertEqual(String(describing: renewed), "<redacted invitation>")
+    do {
+      _ = try await repo.redeem(original, userID: s.user)
+      XCTFail()
+    } catch InvitationFailure.used {}
+    do {
+      try await repo.changeRole(memberID: id, to: .owner, in: key)
+      XCTFail()
+    } catch RepositoryError.invalidInput {}
+    do {
+      try await repo.sendMessage("no", in: key)
+      XCTFail()
+    } catch RepositoryError.accessDenied {}
+    let count = await f.requests.count
+    XCTAssertEqual(count, 4)
+  }
+  func testMediaPermissionLossAndDelete() async throws {
+    let member = (#"[{"role":"organizer"}]"#, 200)
+    let (api, s, f) = try await setup([member, ("", 204), ("", 403)])
+    let path = trip.uuidString + "/test.jpg"
+    try await api.deletePhoto(path: path, in: s)
+    let requests = await f.requests
+    XCTAssertEqual(requests.last?.httpMethod, "DELETE")
+    try await error(.accessDenied) { _ = try await api.privateURL(path: path, in: s) }
+    try await error(.staleScope) { _ = try await api.validate(s) }
+  }
+  func testSanitizedUploadFailureDoesNotReturnAPath() async throws {
+    let (api, s, f) = try await setup([("", 503)])
+    try await error(.http(503)) {
+      _ = try await api.storeJPEG(Data([0xff, 0xd8, 0xff, 0xd9]), in: s)
+    }
+    let req = await f.requests.first
+    XCTAssertEqual(req?.value(forHTTPHeaderField: "Content-Type"), "image/jpeg")
+    XCTAssertTrue(
+      req?.url?.path.contains("/trip-photos/" + trip.uuidString.lowercased() + "/") == true)
   }
   func testShipmentMapsLinkedItemAndPartialFailure() async throws {
     let item = UUID()
@@ -382,5 +464,30 @@ private actor Fake: Transport, SessionProvider {
     await batch.reconnect()
     let full = await batch.drain()
     XCTAssertEqual(full.count, 12)
+  }
+  func testPackingStreamReplacesDeletedRowsAndStopsAtRevocation() async throws {
+    let data = try row("PackingItem", tripID: trip, id: id)
+    let (api, s, f) = try await setup([("[\(data)]", 200), ("[]", 200)])
+    let repo = NativeRepositories(gateway: api, scope: s)
+    let scope = TripScope(userID: s.user, tripID: trip)
+    let (events, sink) = AsyncThrowingStream<RealtimeInvalidation, Error>.makeStream()
+    var iterator = repo.packingUpdates(in: scope, changes: events).makeAsyncIterator()
+    for expected in [1, 0] {
+      sink.yield(
+        .init(
+          scope: scope, resource: .packing, change: expected == 1 ? .reconcile : .delete, rowID: id)
+      )
+      guard case .refreshing = try await iterator.next(),
+        case let .snapshot(rows) = try await iterator.next()
+      else { return XCTFail() }
+      XCTAssertEqual(rows.count, expected)
+    }
+    sink.finish(throwing: RepositoryError.revokedMembership)
+    do {
+      _ = try await iterator.next()
+      XCTFail()
+    } catch RepositoryError.revokedMembership {}
+    let count = await f.requests.count
+    XCTAssertEqual(count, 2)
   }
 }

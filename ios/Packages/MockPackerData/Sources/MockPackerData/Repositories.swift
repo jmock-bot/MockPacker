@@ -76,8 +76,8 @@ extension Gateway {
       [Row].self, from: await request(scope, Resource.chat.path, query: query))
   }
   func sendMessage(_ text: String, in scope: Scope) async throws {
-    guard sending.insert(text).inserted else { throw RepositoryError.conflict }
-    defer { sending.remove(text) }
+    guard sending[scope, default: []].insert(text).inserted else { throw RepositoryError.conflict }
+    defer { sending[scope]?.remove(text) }
     let payload = [
       "trip_id": try scope.tripID(), "author_id": scope.user.uuidString, "kind": "message",
       "body": text,

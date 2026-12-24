@@ -67,7 +67,6 @@ extension Gateway {
     /// Upload a flattened still image. Never copy source EXIF, location, IPTC or file names.
     private func uploadPhoto(_ bytes: Data, mime: String, in scope: Scope) async throws -> String {
       try PhotoPolicy.check(bytes.count, mime)
-      let path = try scope.tripID() + "/" + UUID().uuidString + ".jpg"
       try await validate(scope)
       let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -83,13 +82,18 @@ extension Gateway {
       CGImageDestinationAddImage(
         destination, image, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
       guard CGImageDestinationFinalize(destination) else { throw ServiceError.invalidInput }
-      try PhotoPolicy.check(clean.length, "image/jpeg")
-      _ = try await request(
-        scope, "storage/v1/object/trip-photos/" + path, method: "POST", body: clean as Data,
-        mime: "image/jpeg")
-      return path
+      return try await storeJPEG(clean as Data, in: scope)
     }
   #endif
+  // Only the ImageIO path calls this transport seam in the app.
+  func storeJPEG(_ clean: Data, in scope: Scope) async throws -> String {
+    let path = try scope.tripID() + "/" + UUID().uuidString + ".jpg"
+    try PhotoPolicy.check(clean.count, "image/jpeg")
+    _ = try await request(
+      scope, "storage/v1/object/trip-photos/" + path, method: "POST", body: clean,
+      mime: "image/jpeg")
+    return path
+  }
 }
 extension NativeRepositories: MediaService {
   public func uploadTripPhoto(_ photo: PhotoUpload, in scope: TripScope) async throws -> String {

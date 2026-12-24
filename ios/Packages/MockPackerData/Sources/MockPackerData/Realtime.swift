@@ -27,9 +27,15 @@ extension Gateway {
       .eq("trip_id", try scope.tripID()), .eq("user_id", scope.user.uuidString),
       .eq("joined", "true"), .init(name: "select", value: "role"),
     ]
-    let data = try await request(scope, Resource.members.path, query: query)
+    let data: Data
+    do { data = try await request(scope, Resource.members.path, query: query) } catch ServiceError
+      .accessDenied
+    {
+      invalidate()
+      throw ServiceError.accessDenied
+    }
     let rows = try JSONDecoder().decode([Membership].self, from: data)
-    guard rows.count == 1, let member = rows.first else {
+    guard rows.count == 1, let member = rows.first, TripRole(rawValue: member.role) != nil else {
       invalidate()
       throw ServiceError.accessDenied
     }
@@ -122,6 +128,48 @@ extension Gateway {
   }
 }
 extension NativeRepositories: TripSyncService {
+  /// The UI discards the prior snapshot on termination or error. A refresh
+  /// replaces rows, never appends event payloads or guesses DELETE ownership.
+  public enum PackingRefresh: Sendable {
+    case refreshing
+    case snapshot([PackingItem])
+  }
+  public func packingUpdates(in scope: TripScope) async throws -> AsyncThrowingStream<
+    PackingRefresh, Error
+  > {
+    let changes = try await invalidations(in: scope)
+    return packingUpdates(in: scope, changes: changes)
+  }
+  func packingUpdates(
+    in scope: TripScope, changes: AsyncThrowingStream<RealtimeInvalidation, Error>
+  ) -> AsyncThrowingStream<PackingRefresh, Error> {
+    AsyncThrowingStream(bufferingPolicy: .bufferingNewest(2)) { continuation in
+      let task = Task {
+        do {
+          for try await change in changes where change.resource == .packing {
+            guard change.scope == scope else { throw RepositoryError.staleScope }
+            continuation.yield(.refreshing)
+            var items = [PackingItem]()
+            var ids = Set<UUID>()
+            while true {
+              try Task.checkCancellation()
+              let page = try await packingItems(
+                in: scope, page: PageRequest(offset: items.count, limit: 500))
+              guard page.count <= 500, page.allSatisfy({ ids.insert($0.id).inserted }) else {
+                throw RepositoryError.invalidResponse
+              }
+              items += page
+              if page.count < 500 { break }
+            }
+            try Task.checkCancellation()
+            continuation.yield(.snapshot(items))
+          }
+          continuation.finish()
+        } catch { continuation.finish(throwing: error) }
+      }
+      continuation.onTermination = { _ in task.cancel() }
+    }
+  }
   public func invalidations(in scope: TripScope) async throws -> AsyncThrowingStream<
     RealtimeInvalidation, any Error
   > {
@@ -137,6 +185,8 @@ extension NativeRepositories: TripSyncService {
             }
           }
           continuation.finish()
+        } catch RepositoryError.unauthenticated {
+          continuation.finish(throwing: RepositoryError.unauthenticated)
         } catch ServiceError.accessDenied {
           continuation.finish(throwing: RepositoryError.revokedMembership)
         } catch ServiceError.staleScope {

@@ -46,16 +46,19 @@ private final class LocalSDK: URLProtocol, @unchecked Sendable {
   }
 }
 @MainActor final class SDKTests: XCTestCase {
-  func testSDKSignInRestoreProviderCancellationAndLogout() async throws {
+  static func fixtureSession() throws -> NativeSession {
     let config = URLSessionConfiguration.ephemeral
     config.protocolClasses = [LocalSDK.self]
     let storage = MemoryStorage()
     let env = try MockPackerData.Environment(
       project: URL(string: "https://mp-test-fixture.supabase.co")!,
       netlify: URL(string: "https://site.invalid")!, publishableKey: "sb_publishable_fixture")
-    let session = NativeSession(
+    return NativeSession(
       environment: env, callback: URL(string: "mockpacker://auth/callback")!, storage: storage,
       transport: URLSession(configuration: config))
+  }
+  func testSDKSignInRestoreProviderCancellationAndLogout() async throws {
+    let session = try Self.fixtureSession()
     let auth = NativeAuth(session: session) { _, _ in throw CancellationError() }
     do {
       _ = try await auth.signIn(with: .google)

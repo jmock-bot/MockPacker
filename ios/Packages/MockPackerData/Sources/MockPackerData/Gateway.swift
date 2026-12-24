@@ -5,7 +5,7 @@ import MockPackerContracts
   import FoundationNetworking
 #endif
 
-public struct Scope: Sendable, Equatable {
+public struct Scope: Sendable, Hashable {
   public let user: UUID
   public let trip: UUID?
   private let generation = UUID()
@@ -48,7 +48,7 @@ public actor Gateway {
   var nextSearch: ContinuousClock.Instant?
   var signedCache: [String: (Date, URL)] = [:]
   var listener: Task<Void, Never>?
-  var sending = Set<String>()
+  var sending = [Scope: Set<String>]()
   private var renewal: (id: UUID, task: Task<Void, Error>)?
 
   public init(session: NativeSession) {
@@ -70,6 +70,7 @@ public actor Gateway {
     active = nil
     weatherCache.removeAll()
     signedCache.removeAll()
+    sending.removeAll()
     nextSearch = nil
   }
   public func activate(trip: UUID? = nil) async throws -> Scope {
@@ -135,7 +136,11 @@ public actor Gateway {
       (data, status) = try await transport.send(req)
       try await validate(scope)
     }
-    if status == 401 || status == 403 {
+    if status == 401 {
+      invalidate()
+      throw RepositoryError.unauthenticated
+    }
+    if status == 403 {
       signedCache.removeAll()
       throw ServiceError.accessDenied
     }
