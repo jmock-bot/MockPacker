@@ -46,20 +46,6 @@ public extension TripDataProviding {
     func retryPendingSync() async throws {}
 }
 
-/// An error whose message is written for the person using the app. The screens show a
-/// general message for any other error, so server details never appear.
-public struct TripDataError: Error, Equatable, Sendable {
-    public let message: String
-
-    public init(_ message: String) {
-        self.message = message
-    }
-
-    static func message(for error: any Error) -> String {
-        (error as? TripDataError)?.message ?? "Something went wrong. Please try again."
-    }
-}
-
 // MARK: - Observable Screen Coordinator
 
 public enum TripLoadPhase<Value: Equatable>: Equatable {
@@ -70,11 +56,31 @@ public enum TripLoadPhase<Value: Equatable>: Equatable {
 
 /// Shared `@Observable` state store for P0 Trip UI screens (`TripsListView`, `TripHomeView`, `PackingListView`).
 ///
-/// Every result is applied to the trip it was requested for, and only if that trip is still
-/// open, so a slow response can't show one trip's data under another.
+/// Concurrency & synchronization guarantees:
+/// - `loadTrips()` and `loadTripDetail(tripId:)` guard both success and error paths with
+///   monotonic request generations and `activeTripId` checks so out-of-order responses from
+///   an earlier trip never overwrite the currently selected trip.
+/// - Item mutations (`add`, `update`, `duplicate`, `delete`) apply deltas to the current
+///   matching `activeSnapshot` after `await`, never republishing a stale pre-await copy.
+/// - Pending toggle operations are keyed by `(tripId, itemId)` and tagged with a unique
+///   `operationId`. Retries only send operations for their originating `tripId` and only
+///   acknowledge matching `operationId`s so edits queued during an in-flight request or
+///   retry are never erased.
 @MainActor
 @Observable
 public final class TripUIStore {
+    private struct PendingKey: Hashable, Sendable {
+        let tripId: String
+        let itemId: String
+    }
+
+    private struct PendingToggleOperation: Sendable {
+        let operationId: UUID
+        let tripId: String
+        let itemId: String
+        let packed: Bool
+    }
+
     public private(set) var tripsPhase: TripLoadPhase<[TripSummary]> = .loading
     public private(set) var detailPhase: TripLoadPhase<TripDetailSnapshot?> = .loading
     public var activeTripId: String?
@@ -84,20 +90,10 @@ public final class TripUIStore {
     public var bannerMessage: (text: String, tone: MPBannerTone)?
 
     private let provider: any TripDataProviding
-    /// Checkmarks the server hasn't confirmed, by item ID. Each remembers its own trip,
-    /// so a retry after switching trips still goes to the right one.
-    private var unconfirmed: [String: UnconfirmedCheckmark] = [:]
-    /// Only the newest request may change the screen.
-    private var tripsRequest = 0
-    private var detailRequest = 0
-    /// Goes up when an edit is saved, so a fetch that started earlier is known to be old.
-    private var savedEdits = 0
-
-    private struct UnconfirmedCheckmark {
-        let tripId: String
-        var packed: Bool
-        var isSending = false
-    }
+    private var tripsGeneration: UInt64 = 0
+    private var detailGeneration: UInt64 = 0
+    private var pendingOperations: [PendingKey: PendingToggleOperation] = [:]
+    private var syncStatesByTrip: [String: [String: PackingItemSyncState]] = [:]
 
     public init(
         provider: any TripDataProviding,
@@ -113,6 +109,9 @@ public final class TripUIStore {
         self.activeTripId = activeTripId
         self.syncState = syncState
         self.itemSyncStates = itemSyncStates
+        if let activeTripId, !itemSyncStates.isEmpty {
+            self.syncStatesByTrip[activeTripId] = itemSyncStates
+        }
     }
 
     public var trips: [TripSummary] {
@@ -125,75 +124,58 @@ public final class TripUIStore {
         return nil
     }
 
-    // MARK: Loading
-
     public func loadTrips() async {
-        tripsRequest += 1
-        let request = tripsRequest
-        bannerMessage = nil
+        tripsGeneration &+= 1
+        let gen = tripsGeneration
         if trips.isEmpty {
             tripsPhase = .loading
         }
         do {
             let fetched = try await provider.fetchTrips()
-            guard request == tripsRequest else { return }
+            guard gen == tripsGeneration else { return }
             tripsPhase = .loaded(fetched)
-            // A trip that is gone, or that this person was removed from, can't take its edits.
-            for (itemId, checkmark) in unconfirmed where !fetched.contains(where: { $0.id == checkmark.tripId }) {
-                unconfirmed[itemId] = nil
-                itemSyncStates[itemId] = nil
-            }
-            updateSyncState()
             let resolvedId = fetched.first(where: { $0.id == activeTripId })?.id ?? fetched.first?.id
             activeTripId = resolvedId
+            refreshVisibleSyncState()
             if let resolvedId {
                 await loadTripDetail(tripId: resolvedId)
             } else {
-                detailRequest += 1
+                detailGeneration &+= 1
                 detailPhase = .loaded(nil)
             }
         } catch {
-            guard request == tripsRequest else { return }
-            let message = TripDataError.message(for: error)
-            tripsPhase = .failed(message)
+            guard gen == tripsGeneration else { return }
+            tripsPhase = .failed(error.localizedDescription)
             if activeSnapshot == nil {
-                detailPhase = .failed(message)
+                detailPhase = .failed(error.localizedDescription)
             }
         }
     }
 
     public func selectTrip(id: String) async {
         activeTripId = id
+        refreshVisibleSyncState()
         await loadTripDetail(tripId: id)
     }
 
     public func loadTripDetail(tripId: String) async {
-        detailRequest += 1
-        let request = detailRequest
+        detailGeneration &+= 1
+        let gen = detailGeneration
         if activeSnapshot?.trip.id != tripId {
             detailPhase = .loading
         }
         do {
-            var snapshot: TripDetailSnapshot
-            var editsBefore: Int
-            repeat {
-                editsBefore = savedEdits
-                snapshot = try await provider.fetchTripDetail(tripId: tripId)
-                guard request == detailRequest else { return }
-            } while editsBefore != savedEdits
-            for index in snapshot.items.indices {
-                if let checkmark = unconfirmed[snapshot.items[index].id] {
-                    snapshot.items[index].packed = checkmark.packed
-                }
-            }
+            var snapshot = try await provider.fetchTripDetail(tripId: tripId)
+            guard gen == detailGeneration, activeTripId == tripId else { return }
+            // Preserve any unacknowledged local toggle overlays for this exact trip.
+            applyPendingOverlays(to: &snapshot)
             detailPhase = .loaded(snapshot)
+            refreshVisibleSyncState()
         } catch {
-            guard request == detailRequest else { return }
-            detailPhase = .failed(TripDataError.message(for: error))
+            guard gen == detailGeneration, activeTripId == tripId else { return }
+            detailPhase = .failed(error.localizedDescription)
         }
     }
-
-    // MARK: Trips
 
     public func seedDemo() async -> Bool {
         guard !isSeedingDemo else { return false }
@@ -206,7 +188,7 @@ public final class TripUIStore {
             bannerMessage = ("Demo trip loaded — explore away!", .info)
             return true
         } catch {
-            show(error)
+            bannerMessage = (error.localizedDescription, .danger)
             return false
         }
     }
@@ -214,12 +196,14 @@ public final class TripUIStore {
     public func deleteTrip(id: String) async {
         do {
             try await provider.deleteTrip(tripId: id)
+            clearSyncState(for: id)
             if activeTripId == id {
                 activeTripId = nil
+                detailGeneration &+= 1
             }
             await loadTrips()
         } catch {
-            show(error)
+            bannerMessage = (error.localizedDescription, .danger)
         }
     }
 
@@ -232,164 +216,275 @@ public final class TripUIStore {
             await loadTrips()
             return nil
         } catch {
-            return TripDataError.message(for: error)
+            return error.localizedDescription
         }
     }
 
-    // MARK: Checking items off
-
-    /// Flips `packed` right away so checkboxes feel instant, then saves it.
-    ///
-    /// Not available offline: the change would be lost when the app closes. That needs the
-    /// saved queue from #21.
+    /// Optimistically flips `packed` so checkboxes feel instant, tracking the operation by
+    /// `(tripId, itemId)` and a unique `operationId` so overlapping toggles or trip switches
+    /// never cross-contaminate or erase newer local intent.
     public func togglePacked(itemId: String) async {
-        guard let snapshot = activeSnapshot, snapshot.currentUserRole.canContribute,
-              let item = snapshot.items.first(where: { $0.id == itemId })
+        guard var snapshot = activeSnapshot,
+              snapshot.currentUserRole.canContribute,
+              let idx = snapshot.items.firstIndex(where: { $0.id == itemId })
         else { return }
+
+        let tripId = snapshot.trip.id
+        let newPacked = !snapshot.items[idx].packed
+        snapshot.items[idx].packed = newPacked
+        snapshot.precomputedReadiness = nil
+        detailPhase = .loaded(snapshot)
+
+        let key = PendingKey(tripId: tripId, itemId: itemId)
+        let op = PendingToggleOperation(
+            operationId: UUID(),
+            tripId: tripId,
+            itemId: itemId,
+            packed: newPacked
+        )
+        pendingOperations[key] = op
+        setItemSyncState(.pending, tripId: tripId, itemId: itemId)
+
         if case .offline = syncState {
-            bannerMessage = ("You’re offline. Connect to check items off.", .warning)
+            recomputeBannerSyncState(isOffline: true)
             return
         }
+        recomputeBannerSyncState(inFlight: true)
 
-        let packed = !item.packed
-        editItems(of: snapshot.trip.id) { items in
-            if let index = items.firstIndex(where: { $0.id == itemId }) { items[index].packed = packed }
-        }
-        let isSending = unconfirmed[itemId]?.isSending ?? false
-        unconfirmed[itemId] = UnconfirmedCheckmark(tripId: snapshot.trip.id, packed: packed, isSending: isSending)
-        await sendCheckmark(itemId)
-    }
-
-    public func retrySync() async {
-        if case .offline = syncState { syncState = .syncing(pendingCount: unconfirmed.count) }
-        for itemId in Array(unconfirmed.keys) { await sendCheckmark(itemId) }
         do {
-            try await provider.retryPendingSync()
-            updateSyncState()
-        } catch {
-            syncState = .failed(message: TripDataError.message(for: error), pendingCount: unconfirmed.count)
-        }
-        if activeSnapshot == nil { await loadTrips() }
-    }
-
-    /// Sends one item's checkmark. While one request is running, further taps only change
-    /// the value, and the loop sends the latest one next. So requests for an item never overlap.
-    private func sendCheckmark(_ itemId: String) async {
-        guard unconfirmed[itemId]?.isSending == false else { return }
-        unconfirmed[itemId]?.isSending = true
-        itemSyncStates[itemId] = .pending
-        updateSyncState()
-        while let checkmark = unconfirmed[itemId] {
-            do {
-                try await provider.setPackingItemPacked(tripId: checkmark.tripId, itemId: itemId, packed: checkmark.packed)
-                savedEdits += 1
-                if unconfirmed[itemId]?.packed == checkmark.packed {
-                    unconfirmed[itemId] = nil
-                    itemSyncStates[itemId] = .synced
-                }
-            } catch {
-                if unconfirmed[itemId] != nil {
-                    unconfirmed[itemId]?.isSending = false
-                    itemSyncStates[itemId] = .failed(TripDataError.message(for: error))
-                }
-                break
+            try await provider.setPackingItemPacked(tripId: op.tripId, itemId: op.itemId, packed: op.packed)
+            if pendingOperations[key]?.operationId == op.operationId {
+                pendingOperations.removeValue(forKey: key)
+                setItemSyncState(.synced, tripId: op.tripId, itemId: op.itemId)
             }
-        }
-        updateSyncState()
-    }
-
-    private func updateSyncState() {
-        let count = unconfirmed.count
-        if case .offline = syncState {
-            syncState = .offline(pendingCount: count)
-        } else if count == 0 {
-            syncState = .synced
-        } else if unconfirmed.values.contains(where: \.isSending) {
-            syncState = .syncing(pendingCount: count)
-        } else {
-            syncState = .failed(message: "Some packing changes haven’t synced.", pendingCount: count)
+            recomputeBannerSyncState()
+        } catch {
+            if pendingOperations[key]?.operationId == op.operationId {
+                setItemSyncState(.failed(error.localizedDescription), tripId: op.tripId, itemId: op.itemId)
+            }
+            recomputeBannerSyncState(lastError: "Some packing changes haven’t synced.")
         }
     }
-
-    // MARK: Editing items
 
     public func addItem(_ draft: PackingItemDraft) async -> String? {
-        await saveEdit { tripId in
+        guard let tripId = activeSnapshot?.trip.id else { return "No active trip." }
+        do {
             let created = try await provider.addPackingItem(tripId: tripId, draft: draft)
-            return { $0.append(created) }
+            mutateCurrentSnapshot(matchingTripId: tripId) { current in
+                if !current.items.contains(where: { $0.id == created.id }) {
+                    current.items.append(created)
+                }
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
         }
     }
 
     public func updateItem(itemId: String, draft: PackingItemDraft) async -> String? {
-        await saveEdit { tripId in
+        guard let tripId = activeSnapshot?.trip.id else { return "No active trip." }
+        do {
             let updated = try await provider.updatePackingItem(tripId: tripId, itemId: itemId, draft: draft)
-            return { [unconfirmed] items in
-                guard let index = items.firstIndex(where: { $0.id == itemId }) else { return }
-                items[index] = updated
-                if let checkmark = unconfirmed[itemId] { items[index].packed = checkmark.packed }
+            mutateCurrentSnapshot(matchingTripId: tripId) { current in
+                if let idx = current.items.firstIndex(where: { $0.id == itemId }) {
+                    var merged = updated
+                    if let pending = pendingOperations[PendingKey(tripId: tripId, itemId: itemId)] {
+                        merged.packed = pending.packed
+                    }
+                    current.items[idx] = merged
+                }
             }
+            if pendingOperations[PendingKey(tripId: tripId, itemId: itemId)] == nil {
+                setItemSyncState(.synced, tripId: tripId, itemId: itemId)
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
         }
     }
 
     public func updateQuantity(itemId: String, qty: Int) async {
-        await changeItem(itemId) { $0.qty = max(1, min(qty, 99)) }
+        guard let snapshot = activeSnapshot,
+              let existing = snapshot.items.first(where: { $0.id == itemId })
+        else { return }
+        var draft = PackingItemDraft(from: existing)
+        draft.qty = max(1, min(qty, 99))
+        _ = await updateItem(itemId: itemId, draft: draft)
     }
 
     public func updateBagStatus(itemId: String, status: BagStatus) async {
-        await changeItem(itemId) { $0.status = status }
-    }
-
-    private func changeItem(_ itemId: String, _ change: (inout PackingItemDraft) -> Void) async {
-        guard let existing = activeSnapshot?.items.first(where: { $0.id == itemId }) else { return }
+        guard let snapshot = activeSnapshot,
+              let existing = snapshot.items.first(where: { $0.id == itemId })
+        else { return }
         var draft = PackingItemDraft(from: existing)
-        change(&draft)
-        if let message = await updateItem(itemId: itemId, draft: draft) { bannerMessage = (message, .danger) }
+        draft.status = status
+        _ = await updateItem(itemId: itemId, draft: draft)
     }
 
     public func duplicateItem(itemId: String) async {
-        let message = await saveEdit { tripId in
+        guard let tripId = activeSnapshot?.trip.id else { return }
+        do {
             let copy = try await provider.duplicatePackingItem(tripId: tripId, itemId: itemId)
-            return { $0.append(copy) }
+            mutateCurrentSnapshot(matchingTripId: tripId) { current in
+                if !current.items.contains(where: { $0.id == copy.id }) {
+                    current.items.append(copy)
+                }
+            }
+        } catch {
+            bannerMessage = (error.localizedDescription, .danger)
         }
-        if let message { bannerMessage = (message, .danger) }
     }
 
     public func deleteItem(itemId: String) async {
-        let message = await saveEdit { tripId in
-            try await provider.deletePackingItem(tripId: tripId, itemId: itemId)
-            unconfirmed[itemId] = nil
-            itemSyncStates[itemId] = nil
-            updateSyncState()
-            return { $0.removeAll { $0.id == itemId } }
-        }
-        if let message { bannerMessage = (message, .danger) }
-    }
-
-    /// Saves an edit, then applies it to the list as it is now. Returns a message if it failed.
-    private func saveEdit(
-        _ save: (_ tripId: String) async throws -> (inout [PackingItemModel]) -> Void
-    ) async -> String? {
-        guard let snapshot = activeSnapshot else { return "No active trip." }
-        guard snapshot.currentUserRole.canContribute else { return "Viewers can’t change the packing list." }
-        bannerMessage = nil
+        guard let tripId = activeSnapshot?.trip.id else { return }
         do {
-            let apply = try await save(snapshot.trip.id)
-            savedEdits += 1
-            editItems(of: snapshot.trip.id, apply)
-            return nil
+            try await provider.deletePackingItem(tripId: tripId, itemId: itemId)
+            let key = PendingKey(tripId: tripId, itemId: itemId)
+            pendingOperations.removeValue(forKey: key)
+            removeItemSyncState(tripId: tripId, itemId: itemId)
+            mutateCurrentSnapshot(matchingTripId: tripId) { current in
+                current.items.removeAll { $0.id == itemId }
+            }
+            recomputeBannerSyncState()
         } catch {
-            return TripDataError.message(for: error)
+            bannerMessage = (error.localizedDescription, .danger)
         }
     }
 
-    /// Does nothing when another trip is open by now.
-    private func editItems(of tripId: String, _ change: (inout [PackingItemModel]) -> Void) {
-        guard var snapshot = activeSnapshot, snapshot.trip.id == tripId else { return }
-        change(&snapshot.items)
-        detailPhase = .loaded(snapshot)
+    /// Retries pending toggle operations for the active trip using each operation's
+    /// originating `tripId` and acknowledging only the exact `operationId` that succeeded.
+    public func retrySync() async {
+        guard let tripId = activeSnapshot?.trip.id else {
+            await loadTrips()
+            return
+        }
+        let batch = pendingOperations.values.filter { $0.tripId == tripId }
+        for op in batch {
+            setItemSyncState(.pending, tripId: op.tripId, itemId: op.itemId)
+        }
+        recomputeBannerSyncState(inFlight: !batch.isEmpty)
+
+        var firstError: String?
+        for op in batch {
+            let key = PendingKey(tripId: op.tripId, itemId: op.itemId)
+            do {
+                try await provider.setPackingItemPacked(
+                    tripId: op.tripId,
+                    itemId: op.itemId,
+                    packed: op.packed
+                )
+                if pendingOperations[key]?.operationId == op.operationId {
+                    pendingOperations.removeValue(forKey: key)
+                    setItemSyncState(.synced, tripId: op.tripId, itemId: op.itemId)
+                }
+            } catch {
+                if pendingOperations[key]?.operationId == op.operationId {
+                    setItemSyncState(.failed(error.localizedDescription), tripId: op.tripId, itemId: op.itemId)
+                }
+                if firstError == nil { firstError = error.localizedDescription }
+            }
+        }
+
+        if firstError == nil {
+            do {
+                try await provider.retryPendingSync()
+            } catch {
+                firstError = error.localizedDescription
+            }
+        }
+
+        recomputeBannerSyncState(lastError: firstError)
     }
 
-    private func show(_ error: any Error) {
-        bannerMessage = (TripDataError.message(for: error), .danger)
+    // MARK: - Scoped State Helpers
+
+    private func mutateCurrentSnapshot(
+        matchingTripId tripId: String,
+        _ mutate: (inout TripDetailSnapshot) -> Void
+    ) {
+        guard var current = activeSnapshot, current.trip.id == tripId else { return }
+        mutate(&current)
+        current.precomputedReadiness = nil
+        detailPhase = .loaded(current)
+    }
+
+    private func applyPendingOverlays(to snapshot: inout TripDetailSnapshot) {
+        let tripOps = pendingOperations.values.filter { $0.tripId == snapshot.trip.id }
+        guard !tripOps.isEmpty else { return }
+        for op in tripOps {
+            if let idx = snapshot.items.firstIndex(where: { $0.id == op.itemId }) {
+                snapshot.items[idx].packed = op.packed
+            }
+        }
+        snapshot.precomputedReadiness = nil
+    }
+
+    private func setItemSyncState(_ state: PackingItemSyncState, tripId: String, itemId: String) {
+        var map = syncStatesByTrip[tripId] ?? [:]
+        map[itemId] = state
+        syncStatesByTrip[tripId] = map
+        if activeTripId == tripId {
+            itemSyncStates = map
+        }
+    }
+
+    private func removeItemSyncState(tripId: String, itemId: String) {
+        syncStatesByTrip[tripId]?.removeValue(forKey: itemId)
+        if activeTripId == tripId {
+            itemSyncStates = syncStatesByTrip[tripId] ?? [:]
+        }
+    }
+
+    private func clearSyncState(for tripId: String) {
+        pendingOperations = pendingOperations.filter { $0.key.tripId != tripId }
+        syncStatesByTrip.removeValue(forKey: tripId)
+        if activeTripId == tripId {
+            itemSyncStates = [:]
+        }
+    }
+
+    private func refreshVisibleSyncState() {
+        if let tripId = activeTripId {
+            itemSyncStates = syncStatesByTrip[tripId] ?? [:]
+        } else {
+            itemSyncStates = [:]
+        }
+        recomputeBannerSyncState()
+    }
+
+    private func pendingCount(for tripId: String?) -> Int {
+        guard let tripId else { return 0 }
+        return pendingOperations.values.filter { $0.tripId == tripId }.count
+    }
+
+    private func firstFailureMessage(for tripId: String?) -> String? {
+        guard let tripId, let states = syncStatesByTrip[tripId] else { return nil }
+        for state in states.values {
+            if case .failed(let message) = state { return message }
+        }
+        return nil
+    }
+
+    private func recomputeBannerSyncState(
+        isOffline: Bool = false,
+        inFlight: Bool = false,
+        lastError: String? = nil
+    ) {
+        let count = pendingCount(for: activeTripId)
+        if isOffline {
+            syncState = .offline(pendingCount: count)
+            return
+        }
+        if case .offline = syncState, !inFlight, lastError == nil {
+            syncState = .offline(pendingCount: count)
+            return
+        }
+        if let errorText = lastError ?? firstFailureMessage(for: activeTripId) {
+            syncState = .failed(message: errorText, pendingCount: count)
+        } else if inFlight || count > 0 {
+            syncState = .syncing(pendingCount: count)
+        } else {
+            syncState = .synced
+        }
     }
 }

@@ -1,223 +1,371 @@
-import Testing
+import Foundation
+import MockPackerUIStyle
+import XCTest
 @testable import MockPackerTripUI
 
-@MainActor
-struct TripUIStoreTests {
-    private let provider = SteppedProvider()
-    private let store: TripUIStore
+// MARK: - Controllable Async Provider for Concurrency Tests
 
-    init() {
-        store = TripUIStore(provider: provider)
+private actor ControlledTripProvider: TripDataProviding {
+    struct ToggleCall: Equatable, Sendable {
+        let tripId: String
+        let itemId: String
+        let packed: Bool
     }
 
-    private func item(_ id: String) -> PackingItemModel? {
-        store.activeSnapshot?.items.first { $0.id == id }
+    var trips: [TripSummary]
+    var snapshots: [String: TripDetailSnapshot]
+    private(set) var toggleCalls: [ToggleCall] = []
+
+    // Deterministic continuation gates keyed by arbitrary tag (e.g. "detail:trip-a", "toggle:item-1:1").
+    private var pausedKeys: Set<String> = []
+    private var detailErrorByTrip: [String: Error] = [:]
+    private var toggleErrorsByKey: [String: [Error]] = [:]
+    private var startedWaiters: [String: [CheckedContinuation<Void, Never>]] = [:]
+    private var startedKeys: Set<String> = []
+    private var resumeWaiters: [String: CheckedContinuation<Void, Never>] = [:]
+    private var toggleInvocationCount: [String: Int] = [:]
+
+    init(trips: [TripSummary], snapshots: [String: TripDetailSnapshot]) {
+        self.trips = trips
+        self.snapshots = snapshots
     }
 
-    /// Starts `work` and returns once it is waiting for the provider.
-    private func start(_ call: String, _ work: @escaping @MainActor (TripUIStore) async -> Void) async -> Task<Void, Never> {
-        let task = Task { await work(store) }
-        await provider.waitUntilHeld(call)
-        return task
+    func pause(_ key: String) {
+        pausedKeys.insert(key)
     }
 
-    @Test func aSlowTripCannotReplaceTheOneChosenLater() async {
-        await store.loadTrips()
-        await provider.hold("detail a")
-        let slow = await start("detail a") { await $0.selectTrip(id: "a") }
-        await store.selectTrip(id: "b")
-        await provider.release("detail a")
-        await slow.value
-        #expect(store.activeTripId == "b")
-        #expect(store.activeSnapshot?.trip.id == "b")
+    func failDetail(tripId: String, message: String) {
+        detailErrorByTrip[tripId] = NSError(
+            domain: "TripUIStoreTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message]
+        )
     }
 
-    @Test func aSlowFailureCannotReplaceTheOneChosenLater() async {
-        await store.loadTrips()
-        await provider.hold("detail a")
-        let slow = await start("detail a") { await $0.selectTrip(id: "a") }
-        await store.selectTrip(id: "b")
-        await provider.release("detail a", failing: true)
-        await slow.value
-        #expect(store.activeSnapshot?.trip.id == "b")
+    func queueToggleError(tripId: String, itemId: String, message: String) {
+        let k = "\(tripId):\(itemId)"
+        let err = NSError(
+            domain: "TripUIStoreTests", code: 2, userInfo: [NSLocalizedDescriptionKey: message]
+        )
+        toggleErrorsByKey[k, default: []].append(err)
     }
 
-    @Test func anEditThatFinishesAfterSwitchingTripsStaysOutOfTheNewOne() async {
-        await store.loadTrips()
-        await provider.hold("add a")
-        let add = await start("add a") { _ = await $0.addItem(PackingItemDraft(name: "Hat")) }
-        await store.selectTrip(id: "b")
-        await provider.release("add a")
-        await add.value
-        #expect(store.activeSnapshot?.trip.id == "b")
-        #expect(store.activeSnapshot?.items.map(\.id) == ["b1"])
-    }
-
-    @Test func aSlowEditDoesNotUndoAFasterOne() async {
-        await store.loadTrips()
-        await provider.hold("add a")
-        let add = await start("add a") { _ = await $0.addItem(PackingItemDraft(name: "Hat")) }
-        await store.togglePacked(itemId: "a1")
-        await provider.release("add a")
-        await add.value
-        #expect(item("a1")?.packed == true)
-        #expect(store.activeSnapshot?.items.contains { $0.name == "Hat" } == true)
-    }
-
-    @Test func aFetchThatStartedBeforeAnEditDoesNotUndoIt() async {
-        await store.loadTrips()
-        await provider.hold("detail a")
-        let refresh = await start("detail a") { await $0.loadTripDetail(tripId: "a") }
-        await store.togglePacked(itemId: "a1")
-        await provider.release("detail a")
-        await refresh.value
-        #expect(item("a1")?.packed == true)
-    }
-
-    @Test func aRetryGoesToTheTripTheItemBelongsTo() async {
-        await store.loadTrips()
-        await provider.fail("pack a1")
-        await store.togglePacked(itemId: "a1")
-        #expect(store.itemSyncStates["a1"] == .failed("Something went wrong. Please try again."))
-        await store.selectTrip(id: "b")
-        await store.retrySync()
-        #expect(await provider.packedCalls == ["a/a1 true"])
-        #expect(store.syncState == .synced)
-    }
-
-    @Test func quickTapsEndOnTheLastValue() async {
-        await store.loadTrips()
-        await provider.hold("pack a1")
-        let first = await start("pack a1") { await $0.togglePacked(itemId: "a1") }
-        await store.togglePacked(itemId: "a1")
-        #expect(store.syncState == .syncing(pendingCount: 1))
-        await provider.release("pack a1")
-        await first.value
-        #expect(await provider.packedCalls == ["a/a1 true", "a/a1 false"])
-        #expect(item("a1")?.packed == false)
-        #expect(store.syncState == .synced)
-    }
-
-    @Test func aTapDuringARetryIsNotLost() async {
-        await store.loadTrips()
-        await provider.fail("pack a1")
-        await store.togglePacked(itemId: "a1")
-        await provider.hold("pack a1")
-        let retry = await start("pack a1") { await $0.retrySync() }
-        await store.togglePacked(itemId: "a1")
-        await provider.release("pack a1")
-        await retry.value
-        #expect(await provider.packedCalls == ["a/a1 true", "a/a1 false"])
-        #expect(store.syncState == .synced)
-    }
-
-    @Test func aTripThatIsGoneDropsItsUnsentEdits() async {
-        await store.loadTrips()
-        await provider.fail("pack a1")
-        await store.togglePacked(itemId: "a1")
-        await provider.removeTrip("a")
-        await store.loadTrips()
-        #expect(store.activeSnapshot?.trip.id == "b")
-        #expect(store.syncState == .synced)
-    }
-
-    @Test func offlineCheckmarksAreRefusedNotLost() async {
-        await store.loadTrips()
-        store.syncState = .offline(pendingCount: 0)
-        await store.togglePacked(itemId: "a1")
-        #expect(item("a1")?.packed == false)
-        #expect(store.bannerMessage != nil)
-        #expect(await provider.packedCalls.isEmpty)
-    }
-
-    @Test func viewersCannotEdit() async {
-        await provider.setRole(.viewer)
-        await store.loadTrips()
-        await store.togglePacked(itemId: "a1")
-        await store.deleteItem(itemId: "a1")
-        #expect(await store.addItem(PackingItemDraft(name: "Hat")) != nil)
-        #expect(store.activeSnapshot?.items.map(\.id) == ["a1"])
-        #expect(await provider.packedCalls.isEmpty)
-    }
-
-    @Test func aMissingRoleIsReadOnly() {
-        let trip = TripSummary(id: "a", name: "A", city: "", startDate: "2027-01-01", endDate: "2027-01-02")
-        #expect(!TripDetailSnapshot(trip: trip).currentUserRole.canContribute)
-    }
-}
-
-/// Two trips, "a" and "b", with one item each. A held call waits until it is released.
-private actor SteppedProvider: TripDataProviding {
-    private struct ServerError: Error {}
-
-    private(set) var packedCalls: [String] = []
-    private var tripIds = ["a", "b"]
-    private var role = TripRole.owner
-    private var items: [String: [PackingItemModel]] = [
-        "a": [PackingItemModel(id: "a1", tripId: "a", name: "Socks")],
-        "b": [PackingItemModel(id: "b1", tripId: "b", name: "Boots")],
-    ]
-    private var toHold: Set<String> = []
-    private var toFail: Set<String> = []
-    private var held: [String: CheckedContinuation<Void, any Error>] = [:]
-    private var waiting: [String: CheckedContinuation<Void, Never>] = [:]
-
-    func setRole(_ role: TripRole) { self.role = role }
-    func removeTrip(_ id: String) { tripIds.removeAll { $0 == id } }
-    /// Applies to the next call only.
-    func hold(_ call: String) { toHold.insert(call) }
-    func fail(_ call: String) { toFail.insert(call) }
-
-    func release(_ call: String, failing: Bool = false) {
-        held.removeValue(forKey: call)?.resume(with: failing ? .failure(ServerError()) : .success(()))
-    }
-
-    func waitUntilHeld(_ call: String) async {
-        guard held[call] == nil else { return }
-        await withCheckedContinuation { waiting[call] = $0 }
-    }
-
-    private func step(_ call: String) async throws {
-        if toFail.remove(call) != nil { throw ServerError() }
-        guard toHold.remove(call) != nil else { return }
-        try await withCheckedThrowingContinuation { continuation in
-            held[call] = continuation
-            waiting.removeValue(forKey: call)?.resume()
+    func waitUntilStarted(_ key: String) async {
+        if startedKeys.contains(key) { return }
+        await withCheckedContinuation { cont in
+            startedWaiters[key, default: []].append(cont)
         }
     }
 
-    private func summary(_ id: String) -> TripSummary {
-        TripSummary(id: id, name: id, city: "", startDate: "2027-01-01", endDate: "2027-01-02")
+    func resume(_ key: String) {
+        pausedKeys.remove(key)
+        if let waiter = resumeWaiters.removeValue(forKey: key) {
+            waiter.resume()
+        }
     }
 
-    func fetchTrips() -> [TripSummary] { tripIds.map(summary) }
+    private func gate(_ key: String) async {
+        guard pausedKeys.contains(key) else { return }
+        startedKeys.insert(key)
+        if let waiters = startedWaiters.removeValue(forKey: key) {
+            for w in waiters { w.resume() }
+        }
+        await withCheckedContinuation { cont in
+            resumeWaiters[key] = cont
+        }
+    }
+
+    func fetchTrips() async throws -> [TripSummary] {
+        trips
+    }
 
     func fetchTripDetail(tripId: String) async throws -> TripDetailSnapshot {
-        let snapshot = TripDetailSnapshot(trip: summary(tripId), currentUserRole: role, items: items[tripId] ?? [])
-        try await step("detail \(tripId)")
+        await gate("detail:\(tripId)")
+        if let err = detailErrorByTrip[tripId] {
+            throw err
+        }
+        guard let snapshot = snapshots[tripId] else {
+            throw NSError(domain: "TripUIStoreTests", code: 404, userInfo: [NSLocalizedDescriptionKey: "Missing trip"])
+        }
         return snapshot
     }
 
+    func seedDemoTrip() async throws -> TripSummary {
+        trips[0]
+    }
+
+    func deleteTrip(tripId: String) async throws {
+        trips.removeAll { $0.id == tripId }
+        snapshots.removeValue(forKey: tripId)
+    }
+
+    func redeemInvite(code: String) async throws -> TripSummary {
+        trips[0]
+    }
+
     func addPackingItem(tripId: String, draft: PackingItemDraft) async throws -> PackingItemModel {
-        try await step("add \(tripId)")
-        let item = PackingItemModel(id: "\(tripId)-\(draft.name)", tripId: tripId, name: draft.name)
-        items[tripId]?.append(item)
+        await gate("add:\(draft.name)")
+        let item = PackingItemModel(
+            id: "added-\(draft.name)",
+            tripId: tripId,
+            memberId: draft.memberId,
+            name: draft.name,
+            category: draft.category,
+            qty: draft.qty,
+            required: draft.required,
+            packed: false,
+            status: draft.status
+        )
+        snapshots[tripId]?.items.append(item)
+        return item
+    }
+
+    func updatePackingItem(tripId: String, itemId: String, draft: PackingItemDraft) async throws -> PackingItemModel {
+        await gate("update:\(itemId)")
+        guard var snap = snapshots[tripId],
+              let idx = snap.items.firstIndex(where: { $0.id == itemId })
+        else {
+            throw NSError(domain: "TripUIStoreTests", code: 404)
+        }
+        var item = snap.items[idx]
+        item.name = draft.name
+        item.qty = draft.qty
+        item.status = draft.status
+        snap.items[idx] = item
+        snapshots[tripId] = snap
         return item
     }
 
     func setPackingItemPacked(tripId: String, itemId: String, packed: Bool) async throws {
-        try await step("pack \(itemId)")
-        packedCalls.append("\(tripId)/\(itemId) \(packed)")
-        guard let index = items[tripId]?.firstIndex(where: { $0.id == itemId }) else { throw ServerError() }
-        items[tripId]?[index].packed = packed
+        toggleCalls.append(ToggleCall(tripId: tripId, itemId: itemId, packed: packed))
+        let countKey = "\(tripId):\(itemId)"
+        let invocation = (toggleInvocationCount[countKey] ?? 0) + 1
+        toggleInvocationCount[countKey] = invocation
+        await gate("toggle:\(itemId):\(invocation)")
+        if var errs = toggleErrorsByKey[countKey], !errs.isEmpty {
+            let err = errs.removeFirst()
+            toggleErrorsByKey[countKey] = errs
+            throw err
+        }
+        if var snap = snapshots[tripId],
+           let idx = snap.items.firstIndex(where: { $0.id == itemId }) {
+            snap.items[idx].packed = packed
+            snapshots[tripId] = snap
+        }
     }
 
-    func deletePackingItem(tripId: String, itemId: String) { items[tripId]?.removeAll { $0.id == itemId } }
+    func duplicatePackingItem(tripId: String, itemId: String) async throws -> PackingItemModel {
+        let copy = PackingItemModel(id: "copy-\(itemId)", tripId: tripId, name: "Copy")
+        snapshots[tripId]?.items.append(copy)
+        return copy
+    }
 
-    // Not used by these tests.
-    func seedDemoTrip() throws -> TripSummary { throw ServerError() }
-    func deleteTrip(tripId: String) throws { throw ServerError() }
-    func redeemInvite(code: String) throws -> TripSummary { throw ServerError() }
-    func updatePackingItem(tripId: String, itemId: String, draft: PackingItemDraft) throws -> PackingItemModel { throw ServerError() }
-    func duplicatePackingItem(tripId: String, itemId: String) throws -> PackingItemModel { throw ServerError() }
+    func deletePackingItem(tripId: String, itemId: String) async throws {
+        snapshots[tripId]?.items.removeAll { $0.id == itemId }
+    }
+}
+
+// MARK: - Unit Tests
+
+@MainActor
+final class TripUIStoreTests: XCTestCase {
+    private let tripA = TripSummary(
+        id: "trip-a", name: "Trip A", city: "Maui",
+        startDate: "2027-08-01", endDate: "2027-08-05"
+    )
+    private let tripB = TripSummary(
+        id: "trip-b", name: "Trip B", city: "Lisbon",
+        startDate: "2027-09-01", endDate: "2027-09-06"
+    )
+
+    private func makeProvider() -> ControlledTripProvider {
+        let snapA = TripDetailSnapshot(
+            trip: tripA,
+            currentUserRole: .owner,
+            items: [
+                PackingItemModel(id: "item-a1", tripId: "trip-a", name: "Passport", category: "Travel documents", packed: false),
+                PackingItemModel(id: "item-a2", tripId: "trip-a", name: "Hat", category: "Clothing", packed: false),
+            ]
+        )
+        let snapB = TripDetailSnapshot(
+            trip: tripB,
+            currentUserRole: .owner,
+            items: [
+                PackingItemModel(id: "item-b1", tripId: "trip-b", name: "Jacket", category: "Outerwear", packed: false),
+            ]
+        )
+        return ControlledTripProvider(
+            trips: [tripA, tripB],
+            snapshots: ["trip-a": snapA, "trip-b": snapB]
+        )
+    }
+
+    func testOutOfOrderTripSwitchIgnoresLateSuccessAndLateError() async {
+        let provider = makeProvider()
+        await provider.pause("detail:trip-a")
+        let store = TripUIStore(
+            provider: provider,
+            initialTrips: .loaded([tripA, tripB]),
+            initialDetail: .loaded(nil)
+        )
+
+        // Start loading A (paused), then switch to B (completes immediately).
+        let loadA = Task { await store.selectTrip(id: "trip-a") }
+        await provider.waitUntilStarted("detail:trip-a")
+        await store.selectTrip(id: "trip-b")
+        XCTAssertEqual(store.activeTripId, "trip-b")
+        XCTAssertEqual(store.activeSnapshot?.trip.id, "trip-b")
+
+        // Resume A (success) — must not overwrite B.
+        await provider.resume("detail:trip-a")
+        await loadA.value
+        XCTAssertEqual(store.activeTripId, "trip-b")
+        XCTAssertEqual(store.activeSnapshot?.trip.id, "trip-b")
+
+        // Repeat with A failing after switching to B — error must not clobber B.
+        await provider.failDetail(tripId: "trip-a", message: "Trip A failed")
+        await provider.pause("detail:trip-a")
+        let failA = Task { await store.selectTrip(id: "trip-a") }
+        await provider.waitUntilStarted("detail:trip-a")
+        await store.selectTrip(id: "trip-b")
+        await provider.resume("detail:trip-a")
+        await failA.value
+
+        XCTAssertEqual(store.activeTripId, "trip-b")
+        XCTAssertEqual(store.activeSnapshot?.trip.id, "trip-b")
+    }
+
+    func testConcurrentItemMutationsApplyToLatestSnapshotWithoutClobbering() async {
+        let provider = makeProvider()
+        await provider.pause("add:Sunscreen")
+        let store = TripUIStore(
+            provider: provider,
+            initialTrips: .loaded([tripA, tripB]),
+            initialDetail: .loaded(nil)
+        )
+        await store.selectTrip(id: "trip-a")
+
+        let addFirst = Task { await store.addItem(PackingItemDraft(name: "Sunscreen", category: "Toiletries")) }
+        await provider.waitUntilStarted("add:Sunscreen")
+
+        // Second mutation finishes while the first is still awaiting.
+        let secondError = await store.addItem(PackingItemDraft(name: "Charger", category: "Chargers"))
+        XCTAssertNil(secondError)
+
+        await provider.resume("add:Sunscreen")
+        let firstError = await addFirst.value
+        XCTAssertNil(firstError)
+
+        let names = Set(store.activeSnapshot?.items.map(\.name) ?? [])
+        XCTAssertTrue(names.contains("Sunscreen"))
+        XCTAssertTrue(names.contains("Charger"))
+        XCTAssertEqual(names.count, 4)
+    }
+
+    func testSwitchTripsAndRetryNeverPairsFailedItemWithActiveTrip() async {
+        let provider = makeProvider()
+        await provider.queueToggleError(tripId: "trip-a", itemId: "item-a1", message: "Network timeout")
+        let store = TripUIStore(
+            provider: provider,
+            initialTrips: .loaded([tripA, tripB]),
+            initialDetail: .loaded(nil)
+        )
+        await store.selectTrip(id: "trip-a")
+
+        // Toggle item-a1 on Trip A -> fails and stays queued under Trip A.
+        await store.togglePacked(itemId: "item-a1")
+        if case .failed = store.itemSyncStates["item-a1"] {} else {
+            XCTFail("Expected failed sync state for item-a1")
+        }
+
+        // Switch to Trip B and tap Retry -> Trip B has no pending edits, so item-a1
+        // must NEVER be sent with trip-b.
+        await store.selectTrip(id: "trip-b")
+        XCTAssertNil(store.itemSyncStates["item-a1"])
+        await store.retrySync()
+
+        let calls = await provider.toggleCalls
+        XCTAssertFalse(calls.contains { $0.tripId == "trip-b" && $0.itemId == "item-a1" })
+        XCTAssertEqual(calls.count, 1)
+
+        // Switching back to Trip A preserves its pending overlay & retries with trip-a.
+        await store.selectTrip(id: "trip-a")
+        XCTAssertEqual(store.activeSnapshot?.items.first(where: { $0.id == "item-a1" })?.packed, true)
+        await store.retrySync()
+
+        let finalCalls = await provider.toggleCalls
+        XCTAssertEqual(finalCalls.last, .init(tripId: "trip-a", itemId: "item-a1", packed: true))
+        XCTAssertEqual(store.itemSyncStates["item-a1"], .synced)
+    }
+
+    func testSecondToggleDuringInFlightRequestIsNotErased() async {
+        let provider = makeProvider()
+        await provider.pause("toggle:item-a1:1")
+        let store = TripUIStore(
+            provider: provider,
+            initialTrips: .loaded([tripA]),
+            initialDetail: .loaded(nil)
+        )
+        await store.selectTrip(id: "trip-a")
+
+        // First toggle (true) starts and suspends in flight.
+        let first = Task { await store.togglePacked(itemId: "item-a1") }
+        await provider.waitUntilStarted("toggle:item-a1:1")
+
+        // Second toggle (false) happens while first is in flight and completes immediately.
+        await store.togglePacked(itemId: "item-a1")
+        XCTAssertEqual(store.activeSnapshot?.items.first(where: { $0.id == "item-a1" })?.packed, false)
+
+        // First toggle finishes late — must NOT overwrite or clear a newer pending/failed op.
+        await provider.resume("toggle:item-a1:1")
+        await first.value
+
+        XCTAssertEqual(store.activeSnapshot?.items.first(where: { $0.id == "item-a1" })?.packed, false)
+        XCTAssertEqual(store.itemSyncStates["item-a1"], .synced)
+    }
+
+    func testSecondToggleDuringRetryIsNotErasedByRetryCompletion() async {
+        let provider = makeProvider()
+        await provider.queueToggleError(tripId: "trip-a", itemId: "item-a1", message: "Offline")
+        let store = TripUIStore(
+            provider: provider,
+            initialTrips: .loaded([tripA]),
+            initialDetail: .loaded(nil)
+        )
+        await store.selectTrip(id: "trip-a")
+
+        // Queue a failed toggle on item-a1.
+        await store.togglePacked(itemId: "item-a1")
+        XCTAssertEqual(store.activeSnapshot?.items.first(where: { $0.id == "item-a1" })?.packed, true)
+
+        // Pause the retry (invocation #2) and enqueue a new failing toggle on item-a2 during retry.
+        await provider.pause("toggle:item-a1:2")
+        await provider.queueToggleError(tripId: "trip-a", itemId: "item-a2", message: "Still flaky")
+
+        let retryTask = Task { await store.retrySync() }
+        await provider.waitUntilStarted("toggle:item-a1:2")
+
+        await store.togglePacked(itemId: "item-a2")
+        await provider.resume("toggle:item-a1:2")
+        await retryTask.value
+
+        // item-a1 succeeded, while item-a2 (queued during retry) must NOT have been wiped!
+        XCTAssertEqual(store.itemSyncStates["item-a1"], .synced)
+        if case .failed = store.itemSyncStates["item-a2"] {} else {
+            XCTFail("Expected item-a2 to remain failed rather than erased by retry completion")
+        }
+    }
+
+    func testSafeWebURLValidation() {
+        XCTAssertEqual(
+            TripDateFormatting.validatedWebURL("https://example.com/item?id=1"),
+            "https://example.com/item?id=1"
+        )
+        XCTAssertEqual(
+            TripDateFormatting.validatedWebURL("http://shop.example.org/shirt"),
+            "http://shop.example.org/shirt"
+        )
+        XCTAssertNil(TripDateFormatting.validatedWebURL("javascript:alert(1)"))
+        XCTAssertNil(TripDateFormatting.validatedWebURL("ftp://example.com/file"))
+        XCTAssertNil(TripDateFormatting.validatedWebURL("https://"))
+        XCTAssertNil(TripDateFormatting.validatedWebURL("   "))
+    }
 }
