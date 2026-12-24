@@ -1,4 +1,5 @@
 import Foundation
+import MockPackerContracts
 import MockPackerShell
 
 /// Creates the services and hands them to the app. This is the only place that
@@ -12,12 +13,13 @@ struct AppComposition {
         var explanation: String {
             switch self {
             case .configuration(let problem): "Check Config/Local.xcconfig: \(problem)"
-            case .noLiveServices: "MockPackerData has no live services yet. Set MP_ENVIRONMENT to preview."
+            case .noLiveServices: "This build has no server to connect to yet. Set MP_ENVIRONMENT to preview."
             }
         }
     }
 
     let model: AppModel
+    let backend: (SignedInUser) -> TripBackend
     let isPreview: Bool
 
     static func start() -> Result<AppComposition, Problem> {
@@ -30,10 +32,11 @@ struct AppComposition {
         switch configuration.backend {
         case .preview:
             let model = AppModel(auth: PreviewAuthClient(), urlScheme: configuration.urlScheme)
-            return .success(AppComposition(model: model, isPreview: true))
+            return .success(AppComposition(model: model, backend: TripBackend.sample, isPreview: true))
         case .staging:
-            // Connect the MockPackerData services here (issue #22). Never fall back to
-            // the preview client: it would look like a working sign-in.
+            // Connect NativeAuth and NativeRepositories from MockPackerData here once there
+            // is a server to test against. Never fall back to the preview client: it would
+            // look like a working sign-in.
             return .failure(.noLiveServices)
         }
     }
