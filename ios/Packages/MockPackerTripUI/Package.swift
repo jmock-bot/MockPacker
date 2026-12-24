@@ -14,15 +14,18 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(path: "../MockPackerCore"),
         .package(path: "../MockPackerUIStyle"),
     ],
     targets: [
         .target(
             name: "MockPackerTripUI",
             dependencies: [
+                .product(name: "MockPackerCore", package: "MockPackerCore"),
                 .product(name: "MockPackerUIStyle", package: "MockPackerUIStyle"),
             ],
             path: "Sources/MockPackerTripUI"
         ),
+        .testTarget(name: "MockPackerTripUITests", dependencies: ["MockPackerTripUI"]),
     ]
 )

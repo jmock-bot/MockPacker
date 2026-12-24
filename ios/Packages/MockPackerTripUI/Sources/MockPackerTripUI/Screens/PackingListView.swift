@@ -58,6 +58,10 @@ public struct PackingListView: View {
                     }
                 }
 
+                if let banner = store.bannerMessage {
+                    MPWarningBanner(banner.text, tone: banner.tone)
+                }
+
                 switch store.detailPhase {
                 case .loading:
                     MPSkeletonListView(label: "Loading the packing list", cardCount: 4)
