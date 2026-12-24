@@ -20,6 +20,8 @@ struct NewTripSheet: View {
     var body: some View {
         NavigationStack {
             TripCreationView(model: model)
+                // Back and Continue share a row. With the default style, a tap on one presses both.
+                .buttonStyle(.borderless)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     if model.created == nil {
