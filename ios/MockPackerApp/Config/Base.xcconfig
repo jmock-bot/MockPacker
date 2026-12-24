@@ -1,0 +1,12 @@
+// Safe defaults for a public repository. Put your own values in Local.xcconfig,
+// which Git ignores (copy Local.xcconfig.example).
+
+MP_ENVIRONMENT = preview
+MP_URL_SCHEME = mockpacker-dev
+MP_SUPABASE_HOST =
+MP_SUPABASE_PUBLISHABLE_KEY =
+
+MP_BUNDLE_ID = com.mockpacker.app
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

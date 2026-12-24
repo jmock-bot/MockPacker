@@ -45,45 +45,45 @@ public final class MockCollaborationServices: TripCreating, InviteServicing,
     }
 
     private func consumeError() throws {
-        lock.lock()
-        defer { lock.unlock() }
-        if let nextError {
-            self.nextError = nil
-            throw nextError
+        try lock.withLock {
+            if let nextError {
+                self.nextError = nil
+                throw nextError
+            }
         }
     }
 
     private func nextID(_ prefix: String) -> String {
-        lock.lock()
-        defer { lock.unlock() }
-        counter += 1
-        return "\(prefix)-\(counter)"
+        lock.withLock {
+            counter += 1
+            return "\(prefix)-\(counter)"
+        }
     }
 
     private func freshCode() -> InviteCode {
-        lock.lock()
-        defer { lock.unlock() }
-        counter += 1
-        let hex = String(format: "%018x", counter + 0xABC)
-        return InviteCode(hex)!
+        lock.withLock {
+            counter += 1
+            let hex = String(format: "%018x", counter + 0xABC)
+            return InviteCode(hex)!
+        }
     }
 
     // MARK: TripCreating
 
     public func createTrip(_ draft: TripDraft) async throws -> CreatedTrip {
         try consumeError()
-        lock.lock()
-        createdDrafts.append(draft)
-        lock.unlock()
+        lock.withLock {
+            createdDrafts.append(draft)
+        }
         return CreatedTrip(id: nextID("trip"), name: draft.name)
     }
 
     public func seedImportedChat(tripID: String, lines: [ImportedChatLine]) async throws {
         if let seedError { throw seedError }
         try consumeError()
-        lock.lock()
-        seededLines = lines
-        lock.unlock()
+        lock.withLock {
+            seededLines = lines
+        }
     }
 
     // MARK: InviteServicing
@@ -99,10 +99,10 @@ public final class MockCollaborationServices: TripCreating, InviteServicing,
         let member = TripMember(
             id: nextID("member"), name: name, email: email, role: role, joined: false)
         let code = freshCode()
-        lock.lock()
-        memberRows.append(member)
-        inviteStates[code.value] = .open(memberID: member.id, memberName: name)
-        lock.unlock()
+        lock.withLock {
+            memberRows.append(member)
+            inviteStates[code.value] = .open(memberID: member.id, memberName: name)
+        }
         return TripInvite(
             memberID: member.id, memberName: name, code: code,
             expiresAt: Date().addingTimeInterval(14 * 24 * 60 * 60))
@@ -110,16 +110,16 @@ public final class MockCollaborationServices: TripCreating, InviteServicing,
 
     public func inviteCode(tripID: String, memberID: String) async throws -> TripInvite {
         try consumeError()
-        lock.lock()
-        let member = memberRows.first(where: { $0.id == memberID })
-        lock.unlock()
+        let member = lock.withLock {
+            memberRows.first(where: { $0.id == memberID })
+        }
         guard let member else {
             throw CollaborationError.server(message: "That traveler is no longer on the trip.")
         }
         let code = freshCode()
-        lock.lock()
-        inviteStates[code.value] = .open(memberID: member.id, memberName: member.name)
-        lock.unlock()
+        lock.withLock {
+            inviteStates[code.value] = .open(memberID: member.id, memberName: member.name)
+        }
         return TripInvite(
             memberID: member.id, memberName: member.name, code: code,
             expiresAt: Date().addingTimeInterval(14 * 24 * 60 * 60))
@@ -128,12 +128,13 @@ public final class MockCollaborationServices: TripCreating, InviteServicing,
     public func redeemInvite(code: String) async throws -> CreatedTrip {
         try consumeError()
         let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        lock.lock()
-        let state = inviteStates[trimmed]
-        if case .some(.open(_, _)) = state {
-            inviteStates[trimmed] = .used
+        let state: InviteState? = lock.withLock {
+            let current = inviteStates[trimmed]
+            if case .some(.open(_, _)) = current {
+                inviteStates[trimmed] = .used
+            }
+            return current
         }
-        lock.unlock()
         switch state {
         case .some(.open(_, _)):
             return CreatedTrip(id: "trip-lisbon", name: "Lisbon Getaway")
@@ -150,34 +151,32 @@ public final class MockCollaborationServices: TripCreating, InviteServicing,
 
     public func members(tripID: String) async throws -> [TripMember] {
         try consumeError()
-        lock.lock()
-        defer { lock.unlock() }
-        return memberRows
+        return lock.withLock { memberRows }
     }
 
     public func updateRole(tripID: String, memberID: String, role: TripRole) async throws {
         try consumeError()
-        lock.lock()
-        defer { lock.unlock() }
-        if let index = memberRows.firstIndex(where: { $0.id == memberID }) {
-            memberRows[index].role = role
+        lock.withLock {
+            if let index = memberRows.firstIndex(where: { $0.id == memberID }) {
+                memberRows[index].role = role
+            }
         }
     }
 
     public func removeMember(tripID: String, memberID: String) async throws {
         try consumeError()
-        lock.lock()
-        defer { lock.unlock() }
-        memberRows.removeAll(where: { $0.id == memberID })
+        lock.withLock {
+            memberRows.removeAll(where: { $0.id == memberID })
+        }
     }
 
     // MARK: ChatServicing
 
     public func page(tripID: String, before cursor: ChatCursor?, limit: Int) async throws -> ChatPage {
         try consumeError()
-        lock.lock()
-        let all = chatRows.sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
-        lock.unlock()
+        let all = lock.withLock {
+            chatRows.sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+        }
         let older: [ChatMessage]
         if let cursor {
             older = all.filter {
@@ -196,17 +195,17 @@ public final class MockCollaborationServices: TripCreating, InviteServicing,
         let message = ChatMessage(
             id: nextID("message"), authorID: "user-maya", authorName: "Maya",
             body: body, origin: .authenticated, createdAt: Date())
-        lock.lock()
-        chatRows.append(message)
-        lock.unlock()
+        lock.withLock {
+            chatRows.append(message)
+        }
         return message
     }
 
     /// Test/preview helper: a message arrives from someone else.
     public func receive(_ message: ChatMessage) {
-        lock.lock()
-        chatRows.append(message)
-        lock.unlock()
+        lock.withLock {
+            chatRows.append(message)
+        }
     }
 
     // MARK: Fixtures (fictional)

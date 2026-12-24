@@ -314,6 +314,90 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(model.draft, "hello")
     }
 
+    func testForegroundRefreshFollowsPagesUntilOverlap() async {
+        let all = messages(45)
+        let mock = MockCollaborationServices(messages: Array(all.prefix(20)))
+        let model = ChatModel(
+            chat: mock, tripID: "trip", myRole: .traveler,
+            currentUserID: "user-jon", pageSize: 20)
+        await model.refresh()
+        XCTAssertEqual(model.messages.count, 20)
+
+        for msg in all.dropFirst(20) {
+            mock.receive(msg)
+        }
+
+        await model.refresh()
+        XCTAssertEqual(model.messages.map(\.id), all.map(\.id))
+        XCTAssertEqual(Set(model.messages.map(\.id)).count, 45)
+    }
+
+    func testSendGuardsDuplicatesAndPreservesTypedDraft() async {
+        final class SuspendedChat: ChatServicing, @unchecked Sendable {
+            private let lock = NSLock()
+            private var continuation: CheckedContinuation<ChatMessage, Error>?
+            private var startedContinuation: CheckedContinuation<Void, Never>?
+            private(set) var sendCount = 0
+
+            func page(tripID: String, before cursor: ChatCursor?, limit: Int) async throws -> ChatPage {
+                ChatPage(messages: [], nextCursor: nil)
+            }
+
+            func send(tripID: String, body: String) async throws -> ChatMessage {
+                lock.withLock { sendCount += 1 }
+                return try await withCheckedThrowingContinuation { cont in
+                    let starter = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+                        continuation = cont
+                        let s = startedContinuation
+                        startedContinuation = nil
+                        return s
+                    }
+                    starter?.resume()
+                }
+            }
+
+            func waitUntilStarted() async {
+                let alreadyStarted = lock.withLock { continuation != nil }
+                if alreadyStarted { return }
+                await withCheckedContinuation { cont in
+                    let shouldResume = lock.withLock { () -> Bool in
+                        if continuation != nil { return true }
+                        startedContinuation = cont
+                        return false
+                    }
+                    if shouldResume { cont.resume() }
+                }
+            }
+
+            func finish(body: String) {
+                let cont = lock.withLock { () -> CheckedContinuation<ChatMessage, Error>? in
+                    let c = continuation
+                    continuation = nil
+                    return c
+                }
+                cont?.resume(returning: ChatMessage(
+                    id: "sent-1", authorID: "user-jon", authorName: "Jon",
+                    body: body, origin: .authenticated, createdAt: Date()))
+            }
+        }
+
+        let service = SuspendedChat()
+        let model = ChatModel(
+            chat: service, tripID: "trip", myRole: .traveler, currentUserID: "user-jon")
+        model.draft = "first message"
+        let firstTask = Task { await model.send() }
+        await service.waitUntilStarted()
+        // A second tap while in flight is ignored, and typing a new draft is preserved.
+        model.draft = "typing next message"
+        await model.send()
+        service.finish(body: "first message")
+        await firstTask.value
+
+        XCTAssertEqual(service.sendCount, 1)
+        XCTAssertEqual(model.draft, "typing next message")
+        XCTAssertEqual(model.messages.map(\.body), ["first message"])
+    }
+
     func testOriginMappingDistinguishesImported() {
         XCTAssertEqual(ChatMessage.origin(kind: "system", authorID: nil), .system)
         XCTAssertEqual(ChatMessage.origin(kind: "message", authorID: nil), .imported)

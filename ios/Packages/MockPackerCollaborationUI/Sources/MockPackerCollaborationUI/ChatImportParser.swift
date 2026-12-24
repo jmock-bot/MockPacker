@@ -170,10 +170,10 @@ public struct HeuristicChatImportParser: ChatImportParsing {
         return seen
     }
 
-    private struct ActivityRule {
+    private struct ActivityRule: Sendable {
         var pattern: String
         var kind: String
-        var label: (String?) -> String
+        var label: @Sendable (String?) -> String
     }
 
     private static let activityRules: [ActivityRule] = [

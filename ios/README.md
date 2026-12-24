@@ -1,0 +1,57 @@
+# MockPacker for iOS
+
+Native SwiftUI app. Architecture, package owners and open decisions are in
+[ADR 0002](../docs/adr/0002-swiftui-app.md).
+
+It runs on a sample account with made-up trips. Everything you change is gone when the
+app closes or you sign out, and nothing reaches the website or its database.
+
+**Works:** sign-in screens, trips, planning a trip, importing a chat, the packing list, the
+dashboard, the group, invitations and chat.
+
+**Not yet:** real accounts, offline use, Days, Bag, Shipments, deleting a trip, changing a
+role, and removing a member.
+
+## Run it
+
+Needs a Mac with Xcode 26 or later.
+
+1. Open `ios/MockPackerApp/MockPackerApp.xcodeproj`.
+2. Wait for Xcode to finish downloading packages. The first time takes a few minutes.
+3. Choose an iPhone simulator and press Run. Any email and password work.
+
+To try an invitation, sign in, then run
+`xcrun simctl openurl booted mockpacker-dev://join/0123456789abcdef0123456789abcdef`.
+
+On your own iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`
+and follow the notes in it. A free Apple ID works for this; the install lasts 7 days.
+Don't sign with the real bundle ID, `com.mockpacker.app`, from a free account. Never commit signing files or team IDs: this repository is public.
+
+## Check it
+
+```bash
+python3 ios/scripts/check_boundaries.py
+swift test --package-path ios/MockPackerApp/Shell
+
+cd ios/MockPackerApp
+xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+The first two also run on Linux.
+
+## Add your package's work
+
+- Work in your own folder under `ios/Packages/` and open a pull request into
+  `ios/integration`. The placeholder source file is yours to replace.
+- To use a package you're allowed to use, add it to your `Package.swift`, for example
+  `.package(path: "../MockPackerCore")`.
+- Screens take their services as protocol values, so previews and tests can pass samples.
+- Leave the Xcode project alone. If you need a change there, or a new place to plug
+  in a screen (`App/MainTabs.swift`), ask in issue #20.
+- Don't read or write session tokens outside `MockPackerData`, and never log them.
+
+## Undo
+
+Nothing here affects the website or the database. To back out, revert the merge
+commit on `ios/integration`.

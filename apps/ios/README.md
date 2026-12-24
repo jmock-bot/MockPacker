@@ -1,4 +1,7 @@
-# MockPacker for iOS
+# MockPacker Expo prototype
+
+> **Reference only.** The iOS app is the native SwiftUI app in [`ios/`](../../ios/README.md).
+> See [ADR 0002](../../docs/adr/0002-swiftui-app.md).
 
 Expo SDK 58 app with a sample trip: readiness, packing checklist and daily plans.
 It has no sign-in and connects to no server. Do not point it at the production
@@ -30,8 +33,8 @@ npm run doctor
 npm run bundle
 ```
 
-`.github/workflows/ios-simulator.yml` also compiles the app, starts it on a
-simulator and saves screenshots.
+`.github/workflows/ios-simulator.yml` compiles the app, starts it on a simulator
+and saves screenshots. It runs only when started by hand.
 
 ## Layout
 
