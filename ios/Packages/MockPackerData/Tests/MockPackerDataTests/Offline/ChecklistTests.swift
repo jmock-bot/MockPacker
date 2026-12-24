@@ -148,17 +148,39 @@ private actor Server: ChecklistRemote {
     XCTAssertTrue(state.snapshot.items[0].packed)
     XCTAssertNil(state.failed[item])
   }
-  func testUndoAfterTimeoutDoesNotResendSupersededValue() async throws {
+  func testUndoAfterTimeoutReconcilesLateCommitAcrossRestart() async throws {
     let s = try await seeded()
     await server.use(.timeout)
     try await expect(.unavailable) { try await s.synchronize(key, with: self.server, now: now) }
     try await s.setPacked(false, item: item, in: key)
+    let restarted = try await store()
     await server.use(.online)
-    let state = try await s.synchronize(key, with: server, now: now.addingTimeInterval(10))
-    XCTAssertFalse(state.snapshot.items[0].packed)
-    XCTAssertTrue(state.pending.isEmpty)
+    // Fetch still sees rev 1 / false, but the sent request stays tracked until
+    // the server ledger resolves it and reconciles the follow-up undo.
+    let mid = try await restarted.synchronize(key, with: server, now: now.addingTimeInterval(10))
+    XCTAssertEqual(mid.pending[item], false)
+    let final = try await restarted.synchronize(key, with: server, now: now.addingTimeInterval(10))
+    XCTAssertFalse(final.snapshot.items[0].packed)
+    XCTAssertEqual(final.snapshot.items[0].revision, 3)
+    XCTAssertTrue(final.pending.isEmpty)
     let sent = await server.requests
-    XCTAssertEqual(sent.count, 1)
+    XCTAssertEqual(sent.map(\.value), [true, true, false])
+    XCTAssertEqual(Set(sent.prefix(2).map(\.id)).count, 1)
+  }
+
+  func testFailedPurgeBlocksAccountSwitchUntilRetried() async throws {
+    let s = try await seeded()
+    let otherUser = ChecklistKey(user: UUID(), trip: key.trip)
+    try sql(
+      "CREATE TRIGGER fail_delete BEFORE DELETE ON checklist BEGIN SELECT RAISE(ABORT,'test'); END;"
+    )
+    try await expect(.storage) { try await s.logout(userID: key.user) }
+    try await expect(.storage) { try await s.open(otherUser) }
+    try sql("DROP TRIGGER fail_delete")
+    try await s.open(otherUser)
+    let reopened = try await store()
+    let purged = try await reopened.state(key)
+    XCTAssertNil(purged)
   }
 
   private func store(_ scope: ChecklistKey = key) async throws -> ChecklistStore {

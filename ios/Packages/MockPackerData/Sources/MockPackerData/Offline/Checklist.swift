@@ -86,9 +86,15 @@ struct Cache {
         return nil
       }
       guard change.failure == nil else { return change }
-      // This also covers an undo after a timeout: never replay the superseded
-      // request when the server already reflects the latest local intent.
-      if row.packed == change.desired { return nil }
+      // Drop unsent intents or requests whose server revision already advanced
+      // to match the latest desired state. Keep an already-sent request at the
+      // same revision until the server ledger resolves it, so a late server
+      // commit after a local undo cannot silently diverge.
+      if row.packed == change.desired,
+        change.attempts == 0 || row.revision > change.request.expectedRevision
+      {
+        return nil
+      }
       if row.revision != change.request.expectedRevision { next.failure = .conflict }
       return next
     }
