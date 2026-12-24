@@ -106,3 +106,17 @@ export const chatScenarios = {
   nothingFound: 'hello there\nwhat a week',
   empty: '',
 };
+
+/**
+ * The inputs as plain data, saved in golden/inputs.json for the Swift tests in
+ * apps/ios. After editing a scenario, run `npm run golden:inputs -w @mockpacker/core`.
+ */
+export const goldenInputs = {
+  packing: Object.fromEntries(
+    Object.entries(packingScenarios).map(([k, [trip, activities, weather]]) => [k, { trip, activities, weather }])
+  ),
+  outfits: outfitScenarios,
+  readiness: Object.fromEntries(
+    Object.entries(readinessScenarios).map(([k, input]) => [k, { today: READINESS_NOW.slice(0, 10), ...input }])
+  ),
+};

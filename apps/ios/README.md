@@ -1,41 +1,35 @@
 # MockPacker for iOS
 
-Expo SDK 58 app with a sample trip: readiness, packing checklist and daily plans.
-It has no sign-in and connects to no server. Do not point it at the production
+SwiftUI app with a sample trip: readiness, packing checklist and daily plans. It
+has no sign-in and connects to no server. Do not point it at the production
 Supabase project. The reasons and open decisions are in
 [ADR 0001](../../docs/adr/0001-ios-app.md).
 
 ## Run it
 
-Needs Node 22.13+. This folder has its own dependencies:
+Needs a Mac with Xcode 26. Nothing else to install.
 
-```bash
-cd apps/ios
-npm ci
-npm run ios                 # iPhone simulator; needs a Mac with Xcode 26.4+
-npm run ios -- --device     # your iPhone, connected to the Mac
-```
+1. Open `apps/ios/MockPacker.xcodeproj`.
+2. Pick an iPhone simulator at the top of the window and press Run (⌘R).
 
-For a real iPhone, first change `BUNDLE_ID` in `app.config.ts` to one you own.
-Xcode can sign with a free Apple ID for your own phone (the install expires after
-7 days). TestFlight and the App Store need Apple Developer Program membership.
+On your own iPhone:
 
-The generated `ios/` folder is not committed. Change `app.config.ts` instead.
+1. In the project settings, open **Build Settings** and change
+   `MOCKPACKER_BUNDLE_ID` to an ID you own.
+2. Under **Signing & Capabilities**, choose your team. A free Apple ID works for
+   your own phone, but the install stops opening after 7 days.
+3. Connect the phone, select it at the top of the window and press Run.
 
-## Check it
+TestFlight and the App Store need Apple Developer Program membership. Don't
+commit your team ID; this repository is public.
 
-```bash
-npm run typecheck
-npm run doctor
-npm run bundle
-```
+## Test it
 
-`.github/workflows/ios-simulator.yml` also compiles the app, starts it on a
-simulator and saves screenshots.
+- `swift test` in `MockPackerCore` checks the rules. It also runs on Linux.
+- ⌘U in Xcode runs the UI tests, including Apple's accessibility audit.
 
 ## Layout
 
-- `src/app/` screens; the folders are the routes
-- `src/components/ui.tsx`, `src/theme.ts` shared controls and the web app's colors
-- `src/data/` the sample trip and its in-memory store
-- Trip rules belong in [`packages/core`](../../packages/core), not here
+- `MockPacker/` the app: `Screens/`, `Data/` (sample trip and in-memory store), shared controls and colors
+- `MockPackerCore/` trip rules and models, with no UI
+- `MockPackerUITests/` runs the app and saves screenshots

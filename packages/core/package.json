@@ -8,6 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "golden:inputs": "node --input-type=module -e \"import { goldenInputs } from './test/scenarios.ts'; import { writeFileSync } from 'node:fs'; writeFileSync('test/golden/inputs.json', JSON.stringify(goldenInputs, null, 2) + '\\\\n')\""
   }
 }

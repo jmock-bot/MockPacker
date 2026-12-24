@@ -30,25 +30,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  ios:
-    name: iOS types and bundle
+  swift-rules:
+    name: Swift rules match the web app
     runs-on: ubuntu-latest
+    container: swift:6.2
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: apps/ios
-    env:
-      EXPO_NO_TELEMETRY: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/ios/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run doctor
-      - run: npm run bundle
+      - run: swift test
+        working-directory: apps/ios/MockPackerCore

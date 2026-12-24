@@ -1,2 +1,2 @@
-// Moved to packages/core so the web and iOS apps share it.
+// Lives in packages/core. The iOS app has a matching Swift version.
 export * from '@mockpacker/core/format';

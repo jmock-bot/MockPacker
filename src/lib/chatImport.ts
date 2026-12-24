@@ -1,2 +1,2 @@
-// Moved to packages/core so the web and iOS apps share it.
+// Lives in packages/core.
 export * from '@mockpacker/core/chatImport';

@@ -1,4 +1,4 @@
-// Order and wording live in packages/core (shared with iOS); Tailwind colors stay here.
+// Order and wording live in packages/core; Tailwind colors stay here.
 import { BAG_STATUS_LABELS, SHIPMENT_STATUS_LABELS, THEME_STATUS_LABELS } from '@mockpacker/core/statuses';
 import type { BagStatus, ShipmentStatus, ThemeStatus } from './types';
 

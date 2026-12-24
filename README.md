@@ -241,7 +241,7 @@ npm run dev            # frontend only (product search needs functions)
 ```
 
 Type checking: `npm run typecheck`. Production build: `npm run build`. Tests for
-the rules shared with iOS: `npm test`.
+the trip rules: `npm test`.
 
 The iOS app is separate: see [`apps/ios/README.md`](apps/ios/README.md).
 
@@ -257,9 +257,9 @@ supabase/migrations/   001 schema+RLS+storage · 002 demo seed function ·
                        003 trips select-policy fix · 004 chat_messages+RLS ·
                        005 security hardening · 006 membership/invites/chat+live sync · 007 link checks
 build/                 securityHeaders (generates the Content-Security-Policy)
-packages/core/         rules shared with iOS: packing, readiness, chat import,
+packages/core/         trip rules: packing, readiness, chat import,
                        statuses, format, types (src/lib re-exports them)
-apps/ios/              Expo app, with its own dependencies
+apps/ios/              SwiftUI app, opened in Xcode
 src/
   lib/                 packing (list engine + what-to-wear), readiness (score),
                        weather (Open-Meteo), activities (catalog), statuses,
