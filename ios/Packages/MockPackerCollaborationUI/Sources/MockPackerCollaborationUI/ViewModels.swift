@@ -48,7 +48,9 @@ public final class TripCreationModel {
     public func addTraveler() { draft.travelers.append(TravelerDraft()) }
 
     public func removeTravelers(at offsets: IndexSet) {
-        draft.travelers.remove(atOffsets: offsets)
+        for index in offsets.sorted(by: >) where draft.travelers.indices.contains(index) {
+            draft.travelers.remove(at: index)
+        }
     }
 
     public func toggleActivity(_ activity: ActivityDraft) {
@@ -359,6 +361,7 @@ public final class ChatModel {
     public private(set) var messages: [ChatMessage] = []
     public private(set) var isLoading = false
     public private(set) var isLoadingEarlier = false
+    public private(set) var isSending = false
     public private(set) var hasEarlier = false
     public var draft = ""
     public var errorMessage: String?
@@ -389,21 +392,40 @@ public final class ChatModel {
             && message.authorID == currentUserID
     }
 
-    /// Initial load and foreground sync share this path: fetch the
-    /// newest page and merge, so returning to the app picks up what
-    /// arrived while it was away without losing loaded history.
+    /// Initial load and foreground sync share this path: fetch from the
+    /// newest page backwards until overlapping loaded history (or history
+    /// ends), preserving the existing oldest cursor so returning to the app
+    /// never leaves an unfetchable gap.
     public func refresh() async {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
         do {
-            let page = try await chat.page(tripID: tripID, before: nil, limit: pageSize)
             if messages.isEmpty {
+                let page = try await chat.page(tripID: tripID, before: nil, limit: pageSize)
                 messages = page.messages.reversed()
                 nextCursor = page.nextCursor
                 hasEarlier = page.nextCursor != nil
             } else {
-                merge(page.messages)
+                let knownIDs = Set(messages.map(\.id))
+                let oldestLoaded = messages.first
+                var cursor: ChatCursor?
+                var incoming: [ChatMessage] = []
+                let maxCatchUpPages = 20
+
+                for _ in 0..<maxCatchUpPages {
+                    let page = try await chat.page(tripID: tripID, before: cursor, limit: pageSize)
+                    incoming.append(contentsOf: page.messages)
+                    if page.messages.isEmpty { break }
+                    if page.messages.contains(where: { knownIDs.contains($0.id) }) { break }
+                    if let oldestLoaded, let oldestInPage = page.messages.last,
+                       (oldestInPage.createdAt, oldestInPage.id) <= (oldestLoaded.createdAt, oldestLoaded.id) {
+                        break
+                    }
+                    guard let next = page.nextCursor else { break }
+                    cursor = next
+                }
+                merge(incoming)
             }
             errorMessage = nil
         } catch {
@@ -427,16 +449,22 @@ public final class ChatModel {
     }
 
     public func send() async {
-        let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !isSending else { return }
+        let originalDraft = draft
+        let body = originalDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty else { return }
         guard canPost else {
             errorMessage = CollaborationError.viewerCannotPost.userMessage
             return
         }
+        isSending = true
+        defer { isSending = false }
         do {
             let sent = try await chat.send(tripID: tripID, body: body)
             merge([sent])
-            draft = ""
+            if draft == originalDraft {
+                draft = ""
+            }
             errorMessage = nil
         } catch {
             errorMessage = message(for: error)
