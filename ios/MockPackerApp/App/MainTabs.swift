@@ -36,24 +36,43 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var model = model
         TabView(selection: $model.selectedTab) {
-            tab(.home) {
+            NavigationStack {
                 TripHomeView(store: trips.store, onNavigate: open)
+                    .modifier(TripTabChrome(title: AppTab.home.title, showsAccount: true) { sheet = .account })
             }
-            tab(.trips) {
+            .tabItem { Label(AppTab.home.title, systemImage: AppTab.home.symbol) }
+            .tag(AppTab.home)
+
+            NavigationStack {
                 TripsListView(store: trips.store, onNavigate: open)
+                    .modifier(TripTabChrome(title: AppTab.trips.title))
             }
-            tab(.packing) {
+            .tabItem { Label(AppTab.trips.title, systemImage: AppTab.trips.symbol) }
+            .tag(AppTab.trips)
+
+            NavigationStack {
                 PackingListView(store: trips.store, onNavigate: open)
+                    .modifier(TripTabChrome(title: AppTab.packing.title))
             }
-            tab(.days) {
+            .tabItem { Label(AppTab.packing.title, systemImage: AppTab.packing.symbol) }
+            .tag(AppTab.packing)
+
+            NavigationStack {
                 ContentUnavailableView(
                     "Days isn’t ready yet", systemImage: AppTab.days.symbol,
                     description: Text("Use the MockPacker website for now.").foregroundColor(.primary.opacity(0.7))
                 )
+                .modifier(TripTabChrome(title: AppTab.days.title))
             }
-            tab(.group) {
+            .tabItem { Label(AppTab.days.title, systemImage: AppTab.days.symbol) }
+            .tag(AppTab.days)
+
+            NavigationStack {
                 group
+                    .modifier(TripTabChrome(title: AppTab.group.title))
             }
+            .tabItem { Label(AppTab.group.title, systemImage: AppTab.group.symbol) }
+            .tag(AppTab.group)
         }
         .toolbarBackground(.visible, for: .tabBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -81,28 +100,6 @@ struct MainTabs: View {
     }
 
     // MARK: Tabs
-
-    private func tab<Content: View>(_ tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
-        NavigationStack {
-            content()
-                .navigationTitle(tab.title)
-                .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        Text(tab.title)
-                            .font(.headline)
-                            .foregroundStyle(MPColors.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if tab == .home {
-                        Button("Account", systemImage: "person.crop.circle") { sheet = .account }
-                    }
-                }
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbarBackground(MPColors.canvasBase, for: .navigationBar)
-        }
-        .tabItem { Label(tab.title, systemImage: tab.symbol) }
-        .tag(tab)
-    }
 
     @ViewBuilder
     private var group: some View {
@@ -194,5 +191,29 @@ private extension AppTab {
         case .days: "calendar"
         case .group: "person.2"
         }
+    }
+}
+
+private struct TripTabChrome: ViewModifier {
+    let title: String
+    var showsAccount = false
+    var openAccount: () -> Void = {}
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(MPColors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if showsAccount {
+                    Button("Account", systemImage: "person.crop.circle", action: openAccount)
+                }
+            }
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(MPColors.canvasBase, for: .navigationBar)
     }
 }
