@@ -117,7 +117,7 @@ public struct CollaborationGroupView: View {
         }
         .tint(colorScheme == .dark ? Color(red: 0.4, green: 0.82, blue: 0.82) : Color(red: 0.035, green: 0.35, blue: 0.35))
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: 88).accessibilityHidden(true).allowsHitTesting(false)
+            Color.clear.frame(height: 120).accessibilityHidden(true).allowsHitTesting(false)
         }
         .task { await groupModel.load() }
         .sheet(isPresented: $showsCreate) {

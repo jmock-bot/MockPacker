@@ -80,9 +80,10 @@ public struct PackingListView: View {
             }
             .padding(.horizontal, MPSpacing.gutter)
             .padding(.vertical, MPSpacing.md)
+            .mpTabBarScrollClearance()
         }
-        .mpCanvasBackground()
         .mpClearFloatingTabBar()
+        .mpCanvasBackground()
         .navigationTitle("Packing")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -246,18 +247,33 @@ public struct PackingListView: View {
                 .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
-                Text("\(packedCount)")
-                    .mpFont(.display, monospacedDigits: true)
-                    .foregroundStyle(MPColors.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("of \(total) packed · \(Int(pct.rounded()))%")
-                    .mpFont(.body, weight: .semibold, monospacedDigits: true)
-                    .foregroundStyle(MPColors.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
+                    packingCountNumeral(packedCount)
+                    packingCountCaption(total: total, pct: pct)
+                }
+                VStack(alignment: .leading, spacing: MPSpacing.xxs) {
+                    packingCountNumeral(packedCount)
+                    packingCountCaption(total: total, pct: pct)
+                }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func packingCountNumeral(_ packedCount: Int) -> some View {
+        Text("\(packedCount)")
+            .mpFont(.display, monospacedDigits: true)
+            .foregroundStyle(MPColors.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func packingCountCaption(total: Int, pct: Double) -> some View {
+        Text("of \(total) packed · \(Int(pct.rounded()))%")
+            .mpFont(.body, weight: .semibold, monospacedDigits: true)
+            .foregroundStyle(MPColors.ink)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var addItemButton: some View {
@@ -358,9 +374,10 @@ public struct PackingListView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(MPColors.inkSoft)
                 .accessibilityHidden(true)
-            TextField("Search packing items", text: $searchText)
+            TextField("Search packing items", text: $searchText, axis: .vertical)
                 .font(.body)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(1...4)
                 .fixedSize(horizontal: false, vertical: true)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
@@ -368,7 +385,7 @@ public struct PackingListView: View {
                 .autocorrectionDisabled()
         }
         .padding(.horizontal, MPSpacing.sm)
-        .padding(.vertical, MPSpacing.xs)
+        .padding(.vertical, MPSpacing.sm)
         .frame(minHeight: MPSpacing.minTouchTarget)
         .background(shape.fill(MPColors.surface))
         .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))

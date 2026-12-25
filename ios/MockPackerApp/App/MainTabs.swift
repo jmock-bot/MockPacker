@@ -45,6 +45,7 @@ struct MainTabs: View {
                             }
                         }
                         .toolbarBackground(.visible, for: .navigationBar)
+                        .toolbarBackground(Color(red: 0.97, green: 0.95, blue: 0.91), for: .navigationBar)
                 }
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }
                 .tag(tab)

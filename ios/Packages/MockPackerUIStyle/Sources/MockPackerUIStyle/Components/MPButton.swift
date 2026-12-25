@@ -121,7 +121,6 @@ public struct MPButtonStyle: ButtonStyle {
                     shape.strokeBorder(MPColors.borderStrong, lineWidth: 1)
                 }
             }
-            .clipShape(shape)
             .fixedSize(horizontal: false, vertical: true)
             .shadow(
                 color: shadowColor(pressed: configuration.isPressed),
@@ -210,6 +209,7 @@ public struct MPButton: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
+                    .mpFont(size.textStyle, weight: .semibold)
                     .multilineTextAlignment(.center)
                     .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)

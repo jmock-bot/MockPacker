@@ -91,14 +91,16 @@ public extension View {
 
     /// Keeps scrolling content above the floating tab bar so labels stay fully visible.
     func mpClearFloatingTabBar() -> some View {
-        self
-            .contentMargins(.bottom, 28, for: .scrollContent)
-            .safeAreaPadding(.bottom, 36)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear
-                    .frame(height: 88)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-            }
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear
+                .frame(height: 120)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// Extra scrollable space so the last labels can move above the floating tab bar.
+    func mpTabBarScrollClearance() -> some View {
+        padding(.bottom, 120)
     }
 }

@@ -48,9 +48,10 @@ public struct TripHomeView: View {
             }
             .padding(.horizontal, MPSpacing.gutter)
             .padding(.vertical, MPSpacing.md)
+            .mpTabBarScrollClearance()
         }
-        .mpCanvasBackground()
         .mpClearFloatingTabBar()
+        .mpCanvasBackground()
         .navigationTitle("Home")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -237,14 +238,21 @@ public struct TripHomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if !departed, let countdown {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
-                        countdownNumeral(countdown)
-                        countdownCaption(countdown)
-                    }
+                if dynamicTypeSize > .large {
                     VStack(alignment: .leading, spacing: MPSpacing.xxs) {
                         countdownNumeral(countdown)
                         countdownCaption(countdown)
+                    }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
+                            countdownNumeral(countdown)
+                            countdownCaption(countdown)
+                        }
+                        VStack(alignment: .leading, spacing: MPSpacing.xxs) {
+                            countdownNumeral(countdown)
+                            countdownCaption(countdown)
+                        }
                     }
                 }
             } else {
@@ -287,7 +295,7 @@ public struct TripHomeView: View {
             ("Activities", readiness.breakdown.activityPrep),
         ]
 
-        let columns = dynamicTypeSize.isAccessibilitySize
+        let columns = dynamicTypeSize > .large
             ? [GridItem(.flexible(), spacing: MPSpacing.md)]
             : [GridItem(.adaptive(minimum: 130), spacing: MPSpacing.md)]
 
@@ -319,7 +327,7 @@ public struct TripHomeView: View {
                         }
                         MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
                     }
-                    .accessibilityElement(children: .ignore)
+                    .accessibilityElement(children: .combine)
                     .accessibilityLabel(Text("\(label) progress"))
                     .accessibilityValue(Text("\(pct) percent"))
                 }
@@ -336,7 +344,7 @@ public struct TripHomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Across packing, shopping, shipping and more")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
