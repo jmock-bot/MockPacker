@@ -145,11 +145,10 @@ public enum MPColors: Sendable {
 
     // MARK: - Plane Alpha & Shadow Helpers
 
-    /// Content-plane translucency; snaps to `1.0` when Reduce Transparency is enabled.
-    /// Kept high so text on cards still clears WCAG AA against the warm canvas.
+    /// Content cards stay opaque so text keeps WCAG AA contrast on the warm canvas.
+    /// Reduce Transparency already expects an opaque surface, so both paths use `1.0`.
     public static func contentAlpha(for scheme: ColorScheme, reduceTransparency: Bool) -> Double {
-        if reduceTransparency { return 1.0 }
-        return 1.0
+        1.0
     }
 
     /// Chrome-plane translucency; snaps to `1.0` when Reduce Transparency is enabled.

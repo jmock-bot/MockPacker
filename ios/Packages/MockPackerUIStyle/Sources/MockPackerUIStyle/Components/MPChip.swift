@@ -134,6 +134,10 @@ public struct MPMemberDot: View {
     public var body: some View {
         Circle()
             .fill(MPColors.fromHex(colorHex, fallback: MPColors.inkSoft))
+            .overlay {
+                Circle()
+                    .fill(Color.black.opacity(0.28))
+            }
             .frame(width: size, height: size)
             .overlay {
                 Text(initials)

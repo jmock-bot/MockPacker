@@ -39,11 +39,12 @@ public struct MPFontModifier: ViewModifier {
     }
 
     private func resolvedFont() -> Font {
-        // Keep the semantic text style so Dynamic Type continues to scale.
-        .system(textStyle, design: .default, weight: weightOverride ?? defaultWeight)
+        // SwiftUI text styles keep Dynamic Type. Font.system(textStyle:weight:)
+        // still snapshots a descriptor the accessibility audit treats as fixed.
+        textStyle.weight(weightOverride ?? defaultWeight)
     }
 
-    private var textStyle: Font.TextStyle {
+    private var textStyle: Font {
         switch style {
         case .display: return .largeTitle
         case .body: return .body

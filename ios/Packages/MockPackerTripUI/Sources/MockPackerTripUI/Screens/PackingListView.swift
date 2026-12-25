@@ -421,6 +421,7 @@ public struct PackingListView: View {
             }
             .padding(.horizontal, MPSpacing.md)
             .padding(.vertical, MPSpacing.sm)
+            .background(MPColors.surface)
 
             Divider().overlay(MPColors.border)
 

@@ -310,7 +310,7 @@ public struct TripsListView: View {
             .frame(minHeight: MPSpacing.minTouchTarget)
             .background(shape.fill(MPColors.surface))
             .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
-            .accessibilityLabel("Invitation code")
+            .accessibilityLabel("Paste invitation code")
     }
 
     private var joinSubmitButton: some View {

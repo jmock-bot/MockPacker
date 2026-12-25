@@ -193,7 +193,9 @@ public struct MPSectionHeader: View {
                     Text(actionTitle)
                         .mpFont(.label, weight: .semibold)
                         .foregroundStyle(MPColors.accent)
-                        .frame(minHeight: MPSpacing.minTouchTarget)
+                        .padding(.horizontal, MPSpacing.xs)
+                        .frame(minWidth: MPSpacing.minTouchTarget, minHeight: MPSpacing.minTouchTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }

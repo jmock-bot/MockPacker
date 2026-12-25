@@ -192,10 +192,10 @@ public struct TripHomeView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(Text(entry.actorName).bold()) \(entry.message)")
                                     .mpFont(.body)
-                                    .foregroundStyle(MPColors.inkSoft)
+                                    .foregroundStyle(MPColors.ink)
                                 Text(TripDateFormatting.relativeTime(from: entry.createdAt))
                                     .mpFont(.caption)
-                                    .foregroundStyle(MPColors.inkSoft)
+                                    .foregroundStyle(MPColors.ink)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -353,7 +353,7 @@ public struct TripHomeView: View {
             MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("\(label) progress"))
         .accessibilityValue(Text("\(pct) percent"))
     }
@@ -461,13 +461,13 @@ public struct TripHomeView: View {
                                         if !entry.member.joined && entry.member.role != .owner {
                                             Text("(invited)")
                                                 .mpFont(.caption)
-                                                .foregroundStyle(MPColors.inkSoft)
+                                                .foregroundStyle(MPColors.ink)
                                         }
                                     }
                                     Spacer(minLength: 4)
                                     Text("\(entry.packed)/\(entry.total) · \(entry.percent)%")
                                         .mpFont(.caption, weight: .medium, monospacedDigits: true)
-                                        .foregroundStyle(MPColors.inkSoft)
+                                        .foregroundStyle(MPColors.ink)
                                 }
 
                                 MPProgressBar(

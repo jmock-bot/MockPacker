@@ -56,14 +56,15 @@ final class AccessibilityTests: XCTestCase {
                 "\(tab) is still showing the Home screen"
             )
         }
-        revealAuditTargets(tab)
         try audit(screen: tab)
     }
 
     private func landmarkElement(_ landmark: String) -> XCUIElement {
         let text = app.staticTexts[landmark]
-        if text.waitForExistence(timeout: 10) { return text }
-        return app.buttons[landmark]
+        if text.waitForExistence(timeout: 2) { return text }
+        let button = app.buttons[landmark]
+        if button.waitForExistence(timeout: 8) { return button }
+        return text
     }
 
     /// Reports every issue with the element it is about.
@@ -89,29 +90,23 @@ final class AccessibilityTests: XCTestCase {
         }
     }
 
-    /// The Dynamic Type audit can rebuild TabView and leave Home on screen.
+    /// The Dynamic Type audit can rebuild TabView and leave another tab on screen.
     private func reselectTabIfNeeded(_ screen: String) {
-        guard ["Home", "Trips", "Packing", "Group"].contains(screen) else { return }
+        let landmarks = [
+            "Home": "Trip Readiness",
+            "Trips": "Join a trip with a code",
+            "Packing": "Add item",
+            "Group": "Start something",
+        ]
+        guard let landmark = landmarks[screen] else { return }
         let button = app.tabBars.buttons[screen]
         if button.waitForExistence(timeout: 2) {
             button.tap()
         }
-        revealAuditTargets(screen)
-    }
-
-    /// Bring lower labels fully above the tab bar so contrast sampling sees them.
-    private func revealAuditTargets(_ screen: String) {
-        let targets = [
-            "Home": "Try it",
-            "Packing": "ID card",
-            "Trips": "Join a trip with a code",
-        ]
-        guard let name = targets[screen] else { return }
-        let element = landmarkElement(name)
-        var attempts = 0
-        while element.waitForExistence(timeout: 2), !element.isHittable, attempts < 4 {
+        let label = landmarkElement(landmark)
+        _ = label.waitForExistence(timeout: 5)
+        if label.exists, !label.isHittable {
             app.swipeUp()
-            attempts += 1
         }
     }
 

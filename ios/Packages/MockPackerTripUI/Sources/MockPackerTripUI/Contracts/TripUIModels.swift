@@ -670,6 +670,9 @@ public enum TripDateFormatting: Sendable {
     }
 
     public static func relativeTime(from date: Date, relativeTo now: Date = Date()) -> String {
+        if abs(date.timeIntervalSince(now)) < 45 {
+            return "just now"
+        }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: now)
