@@ -243,7 +243,7 @@ public struct PackingListView: View {
     private func packingHeroBlock(packedCount: Int, total: Int, pct: Double) -> some View {
         VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("Packing")
-                .mpFont(.label)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -263,14 +263,16 @@ public struct PackingListView: View {
 
     private func packingCountNumeral(_ packedCount: Int) -> some View {
         Text("\(packedCount)")
-            .mpFont(.display, monospacedDigits: true)
+            .font(.largeTitle.weight(.bold))
+            .monospacedDigit()
             .foregroundStyle(MPColors.ink)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private func packingCountCaption(total: Int, pct: Double) -> some View {
         Text("of \(total) packed · \(Int(pct.rounded()))%")
-            .mpFont(.body, weight: .semibold, monospacedDigits: true)
+            .font(.body.weight(.semibold))
+            .monospacedDigit()
             .foregroundStyle(MPColors.ink)
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
@@ -374,7 +376,11 @@ public struct PackingListView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(MPColors.inkSoft)
                 .accessibilityHidden(true)
-            TextField("Search packing items", text: $searchText, axis: .vertical)
+            TextField(text: $searchText, axis: .vertical) {
+                Text("Search packing items")
+                    .font(.body)
+                    .foregroundStyle(MPColors.ink)
+            }
                 .font(.body)
                 .foregroundStyle(MPColors.ink)
                 .lineLimit(nil)

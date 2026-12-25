@@ -235,7 +235,7 @@ public struct TripHomeView: View {
 
         return VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("\(trip.name) · \(subtitleLocation)")
-                .mpFont(.label)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -265,7 +265,7 @@ public struct TripHomeView: View {
             }
 
             Text(TripDateFormatting.dateRange(start: trip.startDate, end: trip.endDate))
-                .mpFont(.body)
+                .font(.body)
                 .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -361,11 +361,11 @@ public struct TripHomeView: View {
     private var readinessTitle: some View {
         VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("Trip Readiness")
-                .mpFont(.body, weight: .bold)
+                .font(.body.weight(.bold))
                 .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Across packing, shopping, shipping and more")
-                .mpFont(.caption)
+                .font(.caption)
                 .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }

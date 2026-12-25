@@ -11,7 +11,7 @@ public enum MPButtonVariant: Sendable {
 }
 
 /// Sizes enforcing the 44pt HIG / WCAG touch-target floor on every variant.
-public enum MPButtonSize: Sendable {
+public enum MPButtonSize: Sendable, Equatable {
     case sm
     case md
     case lg
@@ -95,7 +95,7 @@ public struct MPButtonStyle: ButtonStyle {
 
             ZStack {
                 configuration.label
-                    .mpFont(size.textStyle, weight: .semibold)
+                    .font(size == .sm ? .subheadline.weight(.semibold) : .body.weight(.semibold))
                     .opacity(isBusy ? 0 : 1)
 
                 if isSuccess {
@@ -209,7 +209,7 @@ public struct MPButton: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .mpFont(size.textStyle, weight: .semibold)
+                    .font(size == .sm ? .subheadline.weight(.semibold) : .body.weight(.semibold))
                     .multilineTextAlignment(.center)
                     .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)

@@ -56,6 +56,7 @@ final class AccessibilityTests: XCTestCase {
                 "\(tab) is still showing the Home screen"
             )
         }
+        revealAuditTargets(tab)
         try audit(screen: tab)
     }
 
@@ -94,6 +95,23 @@ final class AccessibilityTests: XCTestCase {
         let button = app.tabBars.buttons[screen]
         if button.waitForExistence(timeout: 2) {
             button.tap()
+        }
+        revealAuditTargets(screen)
+    }
+
+    /// Bring lower labels fully above the tab bar so contrast sampling sees them.
+    private func revealAuditTargets(_ screen: String) {
+        let targets = [
+            "Home": "Try it",
+            "Packing": "ID card",
+            "Trips": "Join a trip with a code",
+        ]
+        guard let name = targets[screen] else { return }
+        let element = landmarkElement(name)
+        var attempts = 0
+        while element.waitForExistence(timeout: 2), !element.isHittable, attempts < 4 {
+            app.swipeUp()
+            attempts += 1
         }
     }
 
