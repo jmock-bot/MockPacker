@@ -36,23 +36,32 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var model = model
         TabView(selection: $model.selectedTab) {
-            ForEach(AppTab.allCases, id: \.self) { tab in
-                NavigationStack {
-                    screen(for: tab)
-                        .navigationTitle(tab.title)
-                        .toolbar {
-                            if tab == .home {
-                                Button("Account", systemImage: "person.crop.circle") { sheet = .account }
-                            }
-                        }
-                        .toolbarBackground(.visible, for: .navigationBar)
-                        .toolbarBackground(MPColors.canvasBase, for: .navigationBar)
-                }
-                .tabItem { Label(tab.title, systemImage: tab.symbol) }
-                .tag(tab)
+            tab(.home) {
+                TripHomeView(store: trips.store, onNavigate: open)
+            }
+            tab(.trips) {
+                TripsListView(store: trips.store, onNavigate: open)
+            }
+            tab(.packing) {
+                PackingListView(store: trips.store, onNavigate: open)
+            }
+            tab(.days) {
+                ContentUnavailableView(
+                    "Days isn’t ready yet", systemImage: AppTab.days.symbol,
+                    description: Text("Use the MockPacker website for now.").foregroundColor(.primary.opacity(0.7))
+                )
+            }
+            tab(.group) {
+                group
             }
         }
         .toolbarBackground(.visible, for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear
+                .frame(height: 36)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
         .task { await trips.store.loadTrips() }
         .onChange(of: scenePhase) { old, phase in
             if phase == .active, old != .active { Task { await trips.store.loadTrips() } }
@@ -73,19 +82,26 @@ struct MainTabs: View {
 
     // MARK: Tabs
 
-    @ViewBuilder
-    private func screen(for tab: AppTab) -> some View {
-        switch tab {
-        case .home: TripHomeView(store: trips.store, onNavigate: open)
-        case .trips: TripsListView(store: trips.store, onNavigate: open)
-        case .packing: PackingListView(store: trips.store, onNavigate: open)
-        case .days:
-            ContentUnavailableView(
-                "Days isn’t ready yet", systemImage: tab.symbol,
-                description: Text("Use the MockPacker website for now.").foregroundColor(.primary.opacity(0.7))
-            )
-        case .group: group
+    private func tab<Content: View>(_ tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
+        NavigationStack {
+            content()
+                .navigationTitle(tab.title)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text(tab.title)
+                            .font(.headline)
+                            .foregroundStyle(MPColors.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if tab == .home {
+                        Button("Account", systemImage: "person.crop.circle") { sheet = .account }
+                    }
+                }
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarBackground(MPColors.canvasBase, for: .navigationBar)
         }
+        .tabItem { Label(tab.title, systemImage: tab.symbol) }
+        .tag(tab)
     }
 
     @ViewBuilder

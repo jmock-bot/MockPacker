@@ -37,12 +37,20 @@ final class AccessibilityTests: XCTestCase {
             "Home": "Trip Readiness",
             "Trips": "Join a trip with a code",
             "Packing": "Swimsuit",
-            "Group": "Maui Beach Week",
+            "Group": "Start something",
         ]
         if let landmark = landmarks[tab] {
+            let label = app.staticTexts[landmark]
             XCTAssertTrue(
-                app.staticTexts[landmark].waitForExistence(timeout: 10),
+                label.waitForExistence(timeout: 10),
                 "\(tab) did not show “\(landmark)”"
+            )
+            XCTAssertTrue(label.isHittable, "\(tab) landmark “\(landmark)” is not visible")
+        }
+        if tab != "Home" {
+            XCTAssertFalse(
+                app.staticTexts["Trip Readiness"].isHittable,
+                "\(tab) is still showing the Home screen"
             )
         }
         try audit(screen: tab)

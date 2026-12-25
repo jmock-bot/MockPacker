@@ -149,7 +149,7 @@ public enum MPColors: Sendable {
     /// Kept high so text on cards still clears WCAG AA against the warm canvas.
     public static func contentAlpha(for scheme: ColorScheme, reduceTransparency: Bool) -> Double {
         if reduceTransparency { return 1.0 }
-        return scheme == .dark ? 0.92 : 0.96
+        return 1.0
     }
 
     /// Chrome-plane translucency; snaps to `1.0` when Reduce Transparency is enabled.

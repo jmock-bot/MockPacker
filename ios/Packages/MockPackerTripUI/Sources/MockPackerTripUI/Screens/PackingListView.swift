@@ -463,7 +463,7 @@ public struct PackingListView: View {
                     Text(item.name)
                         .mpFont(.body, weight: .medium)
                         .strikethrough(item.packed, color: MPColors.inkSoft)
-                        .foregroundStyle(item.packed ? MPColors.inkSoft : MPColors.ink)
+                        .foregroundStyle(MPColors.ink)
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
 

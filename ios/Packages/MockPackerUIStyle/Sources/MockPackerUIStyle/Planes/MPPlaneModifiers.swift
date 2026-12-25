@@ -93,7 +93,7 @@ public extension View {
     func mpClearFloatingTabBar() -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear
-                .frame(height: 120)
+                .frame(height: 108)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         }
@@ -101,6 +101,6 @@ public extension View {
 
     /// Extra scrollable space so the last labels can move above the floating tab bar.
     func mpTabBarScrollClearance() -> some View {
-        padding(.bottom, 120)
+        padding(.bottom, 108)
     }
 }
