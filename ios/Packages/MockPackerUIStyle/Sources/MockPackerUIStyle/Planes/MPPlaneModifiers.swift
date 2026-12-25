@@ -89,18 +89,13 @@ public extension View {
         modifier(MPChromeSurfaceModifier(cornerRadius: cornerRadius))
     }
 
-    /// Keeps scrolling content above the floating tab bar so labels stay fully visible.
+    /// Shrinks the scroll view so labels stay above the floating tab bar.
     func mpClearFloatingTabBar() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear
-                .frame(height: 108)
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
-        }
+        padding(.bottom, 132)
     }
 
-    /// Extra scrollable space so the last labels can move above the floating tab bar.
+    /// Extra scrollable space so the last labels can move fully into view.
     func mpTabBarScrollClearance() -> some View {
-        padding(.bottom, 108)
+        padding(.bottom, 24)
     }
 }

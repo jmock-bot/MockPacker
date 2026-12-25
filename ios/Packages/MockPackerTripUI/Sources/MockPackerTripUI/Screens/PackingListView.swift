@@ -377,7 +377,7 @@ public struct PackingListView: View {
             TextField("Search packing items", text: $searchText, axis: .vertical)
                 .font(.body)
                 .foregroundStyle(MPColors.ink)
-                .lineLimit(1...4)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
@@ -410,7 +410,7 @@ public struct PackingListView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(packedInCategory)/\(items.count)")
-                    .mpFont(.caption, weight: .semibold, monospacedDigits: true)
+                    .mpFont(.label, monospacedDigits: true)
                     .foregroundStyle(MPColors.ink)
             }
             .padding(.horizontal, MPSpacing.md)

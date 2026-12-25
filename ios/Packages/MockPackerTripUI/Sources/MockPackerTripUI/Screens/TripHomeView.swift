@@ -316,18 +316,18 @@ public struct TripHomeView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(label)
-                                .mpFont(.caption, weight: .medium)
+                                .mpFont(.label)
                                 .foregroundStyle(MPColors.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 4)
                             Text("\(pct)%")
-                                .mpFont(.caption, weight: .semibold, monospacedDigits: true)
+                                .mpFont(.label, monospacedDigits: true)
                                 .foregroundStyle(MPColors.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .contain)
                     .accessibilityLabel(Text("\(label) progress"))
                     .accessibilityValue(Text("\(pct) percent"))
                 }

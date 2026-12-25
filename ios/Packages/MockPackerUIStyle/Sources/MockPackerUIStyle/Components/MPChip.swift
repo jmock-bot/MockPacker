@@ -21,7 +21,7 @@ public enum MPChipTone: Sendable {
 
     var foregroundColor: Color {
         switch self {
-        case .neutral: return MPColors.inkSoft
+        case .neutral: return MPColors.ink
         case .success: return MPColors.success
         case .warning: return MPColors.warning
         case .danger: return MPColors.danger

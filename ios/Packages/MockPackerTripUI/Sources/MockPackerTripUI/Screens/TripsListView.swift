@@ -296,7 +296,7 @@ public struct TripsListView: View {
         return TextField("Paste invitation code", text: $joinCode, axis: .vertical)
             .mpFont(.body)
             .foregroundStyle(MPColors.ink)
-            .lineLimit(1...3)
+            .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .autocorrectionDisabled()
             #if os(iOS)

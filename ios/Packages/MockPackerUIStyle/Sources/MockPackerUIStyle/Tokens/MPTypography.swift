@@ -33,20 +33,44 @@ public struct MPFontModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         content
-            .font(monospacedDigits ? resolvedFont().monospacedDigit() : resolvedFont())
+            .font(resolvedFont())
+            .modifier(MPMonospacedDigitsModifier(enabled: monospacedDigits))
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private func resolvedFont() -> Font {
+        // Keep the semantic text style so Dynamic Type continues to scale.
+        .system(textStyle, design: .default, weight: weightOverride ?? defaultWeight)
+    }
+
+    private var textStyle: Font.TextStyle {
         switch style {
-        case .display:
-            return .largeTitle.weight(weightOverride ?? .bold)
-        case .body:
-            return .body.weight(weightOverride ?? .regular)
-        case .label:
-            return .subheadline.weight(weightOverride ?? .semibold)
-        case .caption:
-            return .caption.weight(weightOverride ?? .medium)
+        case .display: return .largeTitle
+        case .body: return .body
+        case .label: return .subheadline
+        case .caption: return .caption
+        }
+    }
+
+    private var defaultWeight: Font.Weight {
+        switch style {
+        case .display: return .bold
+        case .body: return .regular
+        case .label: return .semibold
+        case .caption: return .medium
+        }
+    }
+}
+
+private struct MPMonospacedDigitsModifier: ViewModifier {
+    let enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.monospacedDigit()
+        } else {
+            content
         }
     }
 }
