@@ -122,6 +122,7 @@ public struct MPButtonStyle: ButtonStyle {
                 }
             }
             .clipShape(shape)
+            .fixedSize(horizontal: false, vertical: true)
             .shadow(
                 color: shadowColor(pressed: configuration.isPressed),
                 radius: configuration.isPressed ? 6 : 14,
@@ -210,6 +211,7 @@ public struct MPButton: View {
                 }
                 Text(title)
                     .multilineTextAlignment(.center)
+                    .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -44,6 +44,7 @@ struct MainTabs: View {
                                 Button("Account", systemImage: "person.crop.circle") { sheet = .account }
                             }
                         }
+                        .toolbarBackground(.visible, for: .navigationBar)
                 }
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }
                 .tag(tab)

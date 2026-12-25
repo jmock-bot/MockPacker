@@ -34,7 +34,6 @@ public struct MPFontModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(monospacedDigits ? resolvedFont().monospacedDigit() : resolvedFont())
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func resolvedFont() -> Font {

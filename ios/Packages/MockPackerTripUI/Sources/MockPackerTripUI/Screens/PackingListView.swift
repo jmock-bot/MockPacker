@@ -244,11 +244,13 @@ public struct PackingListView: View {
             Text("Packing")
                 .mpFont(.label)
                 .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
 
             HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
                 Text("\(packedCount)")
                     .mpFont(.display, monospacedDigits: true)
                     .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("of \(total) packed · \(Int(pct.rounded()))%")
                     .mpFont(.body, weight: .semibold, monospacedDigits: true)
                     .foregroundStyle(MPColors.ink)
@@ -270,37 +272,34 @@ public struct PackingListView: View {
             uniqueKeysWithValues: snapshot.readiness.perTraveler.map { ($0.member.id, $0) }
         )
 
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MPSpacing.xs) {
-                MPFilterChip(
-                    "All travelers",
-                    count: snapshot.items.count,
-                    isSelected: memberFilter == .all
-                ) {
-                    memberFilter = .all
-                }
+        return MPWrapLayout(spacing: MPSpacing.xs) {
+            MPFilterChip(
+                "All travelers",
+                count: snapshot.items.count,
+                isSelected: memberFilter == .all
+            ) {
+                memberFilter = .all
+            }
 
-                MPFilterChip(
-                    "Shared",
-                    count: sharedCount,
-                    isSelected: memberFilter == .shared
-                ) {
-                    memberFilter = .shared
-                }
+            MPFilterChip(
+                "Shared",
+                count: sharedCount,
+                isSelected: memberFilter == .shared
+            ) {
+                memberFilter = .shared
+            }
 
-                ForEach(snapshot.members.filter { $0.role != .viewer }) { member in
-                    let progress = progressByMember[member.id]
-                    let label = progress.map { "\(member.name) \($0.percent)%" } ?? member.name
-                    MPFilterChip(
-                        label,
-                        count: progress?.total,
-                        isSelected: memberFilter == .member(member.id)
-                    ) {
-                        memberFilter = .member(member.id)
-                    }
+            ForEach(snapshot.members.filter { $0.role != .viewer }) { member in
+                let progress = progressByMember[member.id]
+                let label = progress.map { "\(member.name) \($0.percent)%" } ?? member.name
+                MPFilterChip(
+                    label,
+                    count: progress?.total,
+                    isSelected: memberFilter == .member(member.id)
+                ) {
+                    memberFilter = .member(member.id)
                 }
             }
-            .padding(.vertical, 2)
         }
         .accessibilityLabel("Filter by traveler")
     }
@@ -313,19 +312,16 @@ public struct PackingListView: View {
             .toBuy: allItems.filter { $0.status.isStillToBuy }.count,
         ]
 
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MPSpacing.xs) {
-                ForEach(PackingStatusFilter.allCases) { status in
-                    MPFilterChip(
-                        status.title,
-                        count: counts[status],
-                        isSelected: statusFilter == status
-                    ) {
-                        statusFilter = status
-                    }
+        return MPWrapLayout(spacing: MPSpacing.xs) {
+            ForEach(PackingStatusFilter.allCases) { status in
+                MPFilterChip(
+                    status.title,
+                    count: counts[status],
+                    isSelected: statusFilter == status
+                ) {
+                    statusFilter = status
                 }
             }
-            .padding(.vertical, 2)
         }
         .accessibilityLabel("Filter by status")
     }
@@ -363,14 +359,16 @@ public struct PackingListView: View {
                 .foregroundStyle(MPColors.inkSoft)
                 .accessibilityHidden(true)
             TextField("Search packing items", text: $searchText)
-                .mpFont(.body)
+                .font(.body)
                 .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 #endif
                 .autocorrectionDisabled()
         }
         .padding(.horizontal, MPSpacing.sm)
+        .padding(.vertical, MPSpacing.xs)
         .frame(minHeight: MPSpacing.minTouchTarget)
         .background(shape.fill(MPColors.surface))
         .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
@@ -391,11 +389,12 @@ public struct PackingListView: View {
                 Text(category)
                     .mpFont(.body, weight: .bold)
                     .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(packedInCategory)/\(items.count)")
                     .mpFont(.caption, weight: .semibold, monospacedDigits: true)
-                    .foregroundStyle(MPColors.inkSoft)
+                    .foregroundStyle(MPColors.ink)
             }
             .padding(.horizontal, MPSpacing.md)
             .padding(.vertical, MPSpacing.sm)
@@ -448,6 +447,7 @@ public struct PackingListView: View {
                         .mpFont(.body, weight: .medium)
                         .strikethrough(item.packed, color: MPColors.inkSoft)
                         .foregroundStyle(item.packed ? MPColors.inkSoft : MPColors.ink)
+                        .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if item.qty > 1 {

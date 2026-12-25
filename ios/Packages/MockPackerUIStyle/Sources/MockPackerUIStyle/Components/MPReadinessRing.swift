@@ -12,11 +12,16 @@ public struct MPReadinessRing: View {
     private let lineWidth: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var scaledRingSize: CGFloat = 96
 
     public init(value: Double, size: CGFloat = 96, lineWidth: CGFloat = 8) {
         self.value = value
         self.size = size
         self.lineWidth = lineWidth
+    }
+
+    private var drawnSize: CGFloat {
+        min(max(scaledRingSize * (size / 96), size), 168)
     }
 
     private var clamped: Double {
@@ -33,6 +38,7 @@ public struct MPReadinessRing: View {
         ZStack {
             Circle()
                 .stroke(MPColors.border, lineWidth: lineWidth)
+                .accessibilityHidden(true)
 
             Circle()
                 .trim(from: 0, to: clamped / 100)
@@ -42,14 +48,16 @@ public struct MPReadinessRing: View {
                 )
                 .rotationEffect(.degrees(-90))
                 .animation(MPMotion.revealAnimation(reduceMotion: reduceMotion), value: clamped)
+                .accessibilityHidden(true)
 
             Text("\(Int(clamped.rounded()))%")
                 .mpFont(.body, weight: .bold, monospacedDigits: true)
                 .foregroundStyle(toneColor)
                 .multilineTextAlignment(.center)
         }
-        .frame(minWidth: size, minHeight: size)
-        .accessibilityElement(children: .ignore)
+        .frame(width: drawnSize, height: drawnSize)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
         .accessibilityLabel("Trip readiness")
         .accessibilityValue("\(Int(clamped.rounded())) percent")
     }

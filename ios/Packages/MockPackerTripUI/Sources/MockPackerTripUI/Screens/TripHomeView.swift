@@ -257,6 +257,7 @@ public struct TripHomeView: View {
             Text(TripDateFormatting.dateRange(start: trip.startDate, end: trip.endDate))
                 .mpFont(.body)
                 .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MPSpacing.xs)
         .accessibilityElement(children: .combine)
@@ -309,10 +310,12 @@ public struct TripHomeView: View {
                             Text(label)
                                 .mpFont(.caption, weight: .medium)
                                 .foregroundStyle(MPColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 4)
                             Text("\(pct)%")
                                 .mpFont(.caption, weight: .semibold, monospacedDigits: true)
                                 .foregroundStyle(MPColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
                     }
@@ -330,6 +333,7 @@ public struct TripHomeView: View {
             Text("Trip Readiness")
                 .mpFont(.body, weight: .bold)
                 .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
             Text("Across packing, shopping, shipping and more")
                 .mpFont(.caption)
                 .foregroundStyle(MPColors.inkSoft)

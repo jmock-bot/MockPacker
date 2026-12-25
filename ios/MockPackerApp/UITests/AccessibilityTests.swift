@@ -33,6 +33,18 @@ final class AccessibilityTests: XCTestCase {
         let button = app.tabBars.buttons[tab]
         XCTAssertTrue(button.waitForExistence(timeout: 10), "\(tab) tab is missing")
         button.tap()
+        let landmarks = [
+            "Home": "Trip Readiness",
+            "Trips": "Join a trip with a code",
+            "Packing": "Swimsuit",
+            "Group": "Maui Beach Week",
+        ]
+        if let landmark = landmarks[tab] {
+            XCTAssertTrue(
+                app.staticTexts[landmark].waitForExistence(timeout: 10),
+                "\(tab) did not show “\(landmark)”"
+            )
+        }
         try audit(screen: tab)
     }
 

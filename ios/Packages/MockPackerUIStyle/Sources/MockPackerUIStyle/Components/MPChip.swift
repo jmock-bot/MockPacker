@@ -92,7 +92,7 @@ public struct MPFilterChip: View {
                         .mpFont(.caption, weight: .semibold, monospacedDigits: true)
                 }
             }
-            .foregroundStyle(isSelected ? MPColors.onAccent : MPColors.inkSoft)
+            .foregroundStyle(isSelected ? MPColors.onAccent : MPColors.ink)
             .padding(.horizontal, 14)
             .frame(minHeight: MPSpacing.minTouchTarget)
             .background {
@@ -137,8 +137,9 @@ public struct MPMemberDot: View {
             .frame(width: size, height: size)
             .overlay {
                 Text(initials)
-                    .font(.system(size: max(10, size * 0.42), weight: .bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(.white)
+                    .accessibilityHidden(true)
             }
             .accessibilityHidden(true)
     }
