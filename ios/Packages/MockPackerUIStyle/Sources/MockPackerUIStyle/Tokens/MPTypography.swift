@@ -32,16 +32,8 @@ public struct MPFontModifier: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
-        let baseFont = resolvedFont()
-        let styled = content
-            .font(monospacedDigits ? baseFont.monospacedDigit() : baseFont)
-            .tracking(trackingValue)
-        if style == .display {
-            styled
-                .minimumScaleFactor(0.75)
-        } else {
-            styled
-        }
+        content
+            .font(monospacedDigits ? resolvedFont().monospacedDigit() : resolvedFont())
     }
 
     private func resolvedFont() -> Font {
@@ -54,15 +46,6 @@ public struct MPFontModifier: ViewModifier {
             return .subheadline.weight(weightOverride ?? .semibold)
         case .caption:
             return .caption.weight(weightOverride ?? .medium)
-        }
-    }
-
-    private var trackingValue: CGFloat {
-        switch style {
-        case .display: return -1.2
-        case .body: return 0
-        case .label: return 0.14
-        case .caption: return 0.12
         }
     }
 }

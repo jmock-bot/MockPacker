@@ -27,18 +27,19 @@ All colors resolve dynamically via `UIColor` / `NSColor` dynamic providers so th
 | `canvasBase` / `canvasGlowA` / `canvasGlowB` | `#F7F2E9` / `#FBE6D2` / `#F2DED4` | `#121211` / `#231B14` / `#1C1B15` | Warm-only atmospheric stops. |
 | `surface` / `surfaceAlt` | `#FFFFFF` / `#F4F2ED` | `#1B1A18` / `#232220` | Cards, inputs, recessed chips. |
 | `border` / `borderStrong` / `borderControl` | `#E4E1D9` / `#C6C2B7` / `#8A867C` | `#2F2E2A` / `#3E3D38` / `#706E66` | Hairlines & WCAG 1.4.11 >=3:1 form borders. |
-| `ink` / `inkSoft` / `inkFaint` | `#1A1A17` / `#5C5B54` / `#66645C` | `#EDEDEA` / `#9B998F` / `#8E8C82` | Every tier clears >=4.5:1 on every canvas stop & translucent card. |
+| `ink` / `inkSoft` / `inkFaint` | `#1A1A17` / `#5C5B54` / `#4F4D46` | `#EDEDEA` / `#9B998F` / `#B0AEA4` | Every tier clears >=4.5:1 on every canvas stop & translucent card. |
 | `success` / `warning` / `danger` | `#1F6A2F` / `#8F5100` / `#B22E23` | `#6FCF73` / `#E0A33A` / `#E5736B` | Semantic state only; clears AA on 15% self-wash. |
 
 ---
 
 ## 3. Typography (`MPTextStyle` / `.mpFont(...)`)
 
-Four sizes only, scaled with **Dynamic Type** via `@ScaledMetric`:
-- `.display`: 48pt bold (capped at 64pt, `-1.2` tracking, `minimumScaleFactor(0.75)`). Reserved for the single dominant countdown/count numeral on a screen.
+Four sizes only, scaled with **Dynamic Type** using semantic SwiftUI fonts:
+- `.display`: large title, bold. Reserved for the single dominant countdown/count numeral on a screen.
 - `.body`: 17pt regular (scales with `.body`).
-- `.label`: 14pt semibold (scales with `.subheadline`).
-- `.caption`: 12pt medium (scales with `.caption`).
+- `.label`: semibold (scales with `.subheadline`).
+- `.caption`: medium (scales with `.caption`).
+Text wraps vertically instead of shrinking or clipping at larger content sizes.
 
 Pass `monospacedDigits: true` for all countdowns, percentages, prices, and quantities.
 

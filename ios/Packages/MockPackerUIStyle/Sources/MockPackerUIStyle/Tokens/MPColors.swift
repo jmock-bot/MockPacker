@@ -115,10 +115,12 @@ public enum MPColors: Sendable {
         dark: (155, 153, 143)
     )
 
-    /// Supporting faint ink — `#66645C` (light, 4.57:1+) / `#8E8C82` (dark, 5.0:1+).
+    /// Supporting faint ink — `#4F4D46` (light) / `#B0AEA4` (dark). Darker than the
+    /// original token so caption text still clears WCAG AA on the warm canvas and
+    /// under the floating tab bar.
     public static let inkFaint = dynamic(
-        light: (102, 100, 92),
-        dark: (142, 140, 130)
+        light: (79, 77, 70),
+        dark: (176, 174, 164)
     )
 
     // MARK: - Semantic State Colors
@@ -144,9 +146,10 @@ public enum MPColors: Sendable {
     // MARK: - Plane Alpha & Shadow Helpers
 
     /// Content-plane translucency; snaps to `1.0` when Reduce Transparency is enabled.
+    /// Kept high so text on cards still clears WCAG AA against the warm canvas.
     public static func contentAlpha(for scheme: ColorScheme, reduceTransparency: Bool) -> Double {
         if reduceTransparency { return 1.0 }
-        return scheme == .dark ? 0.80 : 0.86
+        return scheme == .dark ? 0.92 : 0.96
     }
 
     /// Chrome-plane translucency; snaps to `1.0` when Reduce Transparency is enabled.

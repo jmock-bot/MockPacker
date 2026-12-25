@@ -43,7 +43,7 @@ public enum MPButtonSize: Sendable {
 /// - Press scales to `0.98` (disabled when Reduce Motion is active).
 /// - Loading swaps the label for a spinner without collapsing button width.
 /// - Success shows a confirmation checkmark without reflow.
-/// - Disabled dims to `0.45` opacity and drops elevation.
+/// - Disabled keeps readable contrast: muted fill and ink label, no elevation.
 public struct MPButtonStyle: ButtonStyle {
     private let variant: MPButtonVariant
     private let size: MPButtonSize
@@ -110,17 +110,19 @@ public struct MPButtonStyle: ButtonStyle {
             }
             .foregroundStyle(foregroundColor)
             .padding(.horizontal, size.horizontalPadding)
+            .padding(.vertical, MPSpacing.xs)
             .frame(minHeight: size.minHeight)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background {
                 shape.fill(backgroundColor(pressed: configuration.isPressed))
             }
             .overlay {
-                if variant == .secondary {
+                if variant == .secondary || !isEnabled {
                     shape.strokeBorder(MPColors.borderStrong, lineWidth: 1)
                 }
             }
             .clipShape(shape)
+            .fixedSize(horizontal: false, vertical: true)
             .shadow(
                 color: shadowColor(pressed: configuration.isPressed),
                 radius: configuration.isPressed ? 6 : 14,
@@ -128,11 +130,11 @@ public struct MPButtonStyle: ButtonStyle {
                 y: configuration.isPressed ? 3 : 8
             )
             .scaleEffect(configuration.isPressed && !reduceMotion && isEnabled ? MPMotion.pressScale : 1.0)
-            .opacity(isEnabled ? 1.0 : 0.45)
             .animation(MPMotion.pressAnimation(reduceMotion: reduceMotion), value: configuration.isPressed)
         }
 
         private var foregroundColor: Color {
+            guard isEnabled else { return MPColors.inkSoft }
             switch variant {
             case .primary, .destructive, .success:
                 return MPColors.onAccent
@@ -144,6 +146,7 @@ public struct MPButtonStyle: ButtonStyle {
         }
 
         private func backgroundColor(pressed: Bool) -> Color {
+            guard isEnabled else { return MPColors.surfaceAlt }
             switch variant {
             case .primary:
                 return pressed ? MPColors.accentPressed : MPColors.accent
@@ -207,8 +210,9 @@ public struct MPButton: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .lineLimit(2)
                     .multilineTextAlignment(.center)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .buttonStyle(

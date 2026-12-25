@@ -44,11 +44,13 @@ struct MainTabs: View {
                                 Button("Account", systemImage: "person.crop.circle") { sheet = .account }
                             }
                         }
+                        .toolbarBackground(.visible, for: .navigationBar)
                 }
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }
                 .tag(tab)
             }
         }
+        .toolbarBackground(.visible, for: .tabBar)
         .task { await trips.store.loadTrips() }
         .onChange(of: scenePhase) { old, phase in
             if phase == .active, old != .active { Task { await trips.store.loadTrips() } }

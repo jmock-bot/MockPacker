@@ -88,4 +88,17 @@ public extension View {
     func mpChromeSurface(cornerRadius: CGFloat = 0) -> some View {
         modifier(MPChromeSurfaceModifier(cornerRadius: cornerRadius))
     }
+
+    /// Keeps scrolling content above the floating tab bar so labels stay fully visible.
+    func mpClearFloatingTabBar() -> some View {
+        self
+            .contentMargins(.bottom, 28, for: .scrollContent)
+            .safeAreaPadding(.bottom, 36)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: 88)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+    }
 }
