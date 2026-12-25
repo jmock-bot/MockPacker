@@ -67,7 +67,7 @@ public struct CollaborationGroupView: View {
                     .foregroundStyle(MPColors.ink)
                     .accessibilityAddTraits(.isHeader)
 
-                MPCard {
+                groupCard {
                     NavigationLink {
                         MembersView(model: groupModel, services: services, tripID: tripID)
                     } label: {
@@ -78,6 +78,7 @@ public struct CollaborationGroupView: View {
                             systemImage: "person.2"
                         )
                     }
+                    .buttonStyle(.plain)
                     NavigationLink {
                         ChatView(model: ChatModel(
                             chat: services.chat, tripID: tripID,
@@ -85,6 +86,7 @@ public struct CollaborationGroupView: View {
                     } label: {
                         groupRow(title: "Group chat", systemImage: "bubble.left.and.bubble.right")
                     }
+                    .buttonStyle(.plain)
                     if myRole.canOrganize {
                         Button {
                             showsInvite = true
@@ -95,7 +97,7 @@ public struct CollaborationGroupView: View {
                     }
                 }
 
-                MPCard {
+                groupCard {
                     MPSectionHeader("Start something")
                     Button {
                         showsCreate = true
@@ -120,6 +122,9 @@ public struct CollaborationGroupView: View {
         }
         .mpCanvasBackground()
         .tint(MPColors.accent)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: 88).accessibilityHidden(true).allowsHitTesting(false)
+        }
         .task { await groupModel.load() }
         .sheet(isPresented: $showsCreate) {
             NavigationStack {
@@ -138,24 +143,40 @@ public struct CollaborationGroupView: View {
         }
     }
 
+    private func groupCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: MPSpacing.sm) {
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MPSpacing.lg)
+        .background(MPColors.surface, in: RoundedRectangle(cornerRadius: MPRadius.lg, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: MPRadius.lg, style: .continuous)
+                .strokeBorder(MPColors.border, lineWidth: 1)
+        }
+    }
+
     private func groupRow(title: String, systemImage: String) -> some View {
-        HStack(spacing: MPSpacing.sm) {
+        HStack(alignment: .firstTextBaseline, spacing: MPSpacing.sm) {
             Image(systemName: systemImage)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(MPColors.accent)
                 .frame(width: 24)
                 .accessibilityHidden(true)
             Text(title)
-                .mpFont(.body, weight: .medium)
+                .font(.body.weight(.medium))
                 .foregroundStyle(MPColors.ink)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(MPColors.inkFaint)
+                .foregroundStyle(MPColors.inkSoft)
                 .accessibilityHidden(true)
         }
         .frame(minHeight: MPSpacing.minTouchTarget)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

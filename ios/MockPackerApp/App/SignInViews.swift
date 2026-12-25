@@ -39,7 +39,6 @@ struct SignInView: View {
                         .textContentType(.password)
                         .submitLabel(.go)
                         .onSubmit(signIn)
-                        .mpFont(.body)
                 }
                 Section {
                     SubmitButton(title: "Sign in", isReady: isReady, action: signIn)
@@ -66,6 +65,13 @@ struct SignInView: View {
             .disabled(model.isWorking)
             .navigationTitle("MockPacker")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("MockPacker")
+                        .font(.headline)
+                        .foregroundStyle(MPColors.ink)
+                }
+            }
             .signInChrome()
             .navigationDestination(for: Page.self) { page in
                 switch page {
@@ -89,12 +95,13 @@ struct SignInView: View {
                 .background(MPColors.accent, in: RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous))
                 .accessibilityHidden(true)
             Text("MockPacker")
-                .mpFont(.body, weight: .bold)
+                .font(.title2.weight(.bold))
                 .foregroundStyle(MPColors.ink)
             Text("Turning group chats into group trips.")
-                .mpFont(.body)
-                .foregroundStyle(MPColors.inkSoft)
+                .font(.body)
+                .foregroundStyle(MPColors.ink)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, MPSpacing.sm)
@@ -207,7 +214,6 @@ private struct EmailField: View {
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .mpFont(.body)
     }
 }
 
@@ -255,5 +261,7 @@ private extension View {
             .tint(MPColors.accent)
             .scrollContentBackground(.hidden)
             .background(MPColors.canvasBase.ignoresSafeArea())
+            .toolbarBackground(MPColors.canvasBase, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
     }
 }

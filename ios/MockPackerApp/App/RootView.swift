@@ -37,9 +37,12 @@ struct RootView: View {
             if isPreview {
                 Text("Preview build. Not connected to real accounts.")
                     .font(.footnote)
+                    .foregroundStyle(MPColors.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .padding(8)
-                    .background(.bar)
+                    .background(MPColors.surface)
             }
         }
     }
