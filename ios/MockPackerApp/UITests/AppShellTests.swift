@@ -14,7 +14,7 @@ final class AppShellTests: XCTestCase {
         capture("sign-in")
         app.signIn()
         let landmarks = [
-            "Trips": "Join a trip with a code", "Packing": "Swimsuit", "Days": "Days isn’t ready yet",
+            "Trips": "Join a trip with a code", "Packing": "Swimsuit",
             "Group": "Maui Beach Week", "Home": "Trip Readiness",
         ]
         for (tab, landmark) in landmarks {

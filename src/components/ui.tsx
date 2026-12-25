@@ -209,7 +209,7 @@ export function Card({
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 className="text-body font-semibold text-ink">{children}</h2>
+      <h2 className="text-title text-ink">{children}</h2>
       {action}
     </div>
   );
@@ -567,7 +567,7 @@ export function Field({
 // so a dead field reads as dead. Without it a disabled input was pixel-identical
 // to a live one, and the only feedback was that typing did nothing.
 const inputClass =
-  'min-h-[44px] w-full min-w-0 rounded-xl border border-line-control bg-card px-3 text-body text-ink placeholder:text-ink-soft ' +
+  'min-h-[44px] w-full min-w-0 rounded-md border border-line-control bg-card px-3 text-body text-ink placeholder:text-ink-soft ' +
   'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ' +
   'disabled:cursor-not-allowed disabled:opacity-45 disabled:bg-cream';
 
@@ -616,7 +616,7 @@ export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
     <textarea
       rows={3}
       {...props}
-      className={`w-full rounded-xl border border-line-control bg-card px-3 py-2 text-body text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ${props.className ?? ''}`}
+      className={`w-full rounded-md border border-line-control bg-card px-3 py-2 text-body text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ${props.className ?? ''}`}
     />
   );
 }
@@ -825,7 +825,7 @@ export function Modal({
         {/* Grab handle — signals "this is a sheet you can dismiss" on mobile. */}
         <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden" />
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-body font-bold text-ink">
+          <h2 id={titleId} className="text-title text-ink">
             {title}
           </h2>
           <IconButton label="Close dialog" onClick={onClose} className="-mr-1 shrink-0">

@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import MockPackerUIStyle
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -7,23 +8,25 @@ import UIKit
 import CoreImage
 #endif
 
-// Native SwiftUI screens for issue #19. Styling is deliberately plain
-// system styling with the web app's teal as a provisional accent;
-// MockPackerUIStyle (#18) replaces these constants when it lands.
+// Native SwiftUI screens for issue #19. Visual tokens come from
+// MockPackerUIStyle so Group and chat match Home, Trips, and Packing.
 // The app target owns navigation stacks and tabs; these are the
 // screens inside the Group tab and the sheets it presents.
-
-private enum Style {
-    /// Web accent (--color-accent), provisional until UIStyle lands.
-    static let accent = Color(red: 0.176, green: 0.471, blue: 0.471)
-}
 
 private struct ErrorBanner: View {
     let message: String
     var body: some View {
-        Label(message, systemImage: "exclamationmark.triangle")
-            .foregroundStyle(.red)
+        MPWarningBanner(message, tone: .danger, systemImage: "exclamationmark.triangle")
             .accessibilityLabel("Error: \(message)")
+    }
+}
+
+private extension View {
+    func collaborationChrome() -> some View {
+        self
+            .tint(MPColors.accent)
+            .scrollContentBackground(.hidden)
+            .mpCanvasBackground()
     }
 }
 
@@ -55,51 +58,66 @@ public struct CollaborationGroupView: View {
     }
 
     public var body: some View {
-        List {
-            Section(tripName) {
-                NavigationLink {
-                    MembersView(model: groupModel, services: services, tripID: tripID)
-                } label: {
-                    Label(
-                        groupModel.members.isEmpty
-                            ? "Travelers"
-                            : "\(groupModel.joinedCount) of \(groupModel.members.count) joined",
-                        systemImage: "person.2")
-                }
-                NavigationLink {
-                    ChatView(model: ChatModel(
-                        chat: services.chat, tripID: tripID,
-                        myRole: myRole, currentUserID: currentUserID))
-                } label: {
-                    Label("Group chat", systemImage: "bubble.left.and.bubble.right")
-                }
-                if myRole.canOrganize {
-                    Button {
-                        showsInvite = true
+        ScrollView {
+            VStack(alignment: .leading, spacing: MPSpacing.planeGap) {
+                Text(tripName)
+                    .mpFont(.body, weight: .bold)
+                    .foregroundStyle(MPColors.ink)
+                    .accessibilityAddTraits(.isHeader)
+
+                MPCard {
+                    NavigationLink {
+                        MembersView(model: groupModel, services: services, tripID: tripID)
                     } label: {
-                        Label("Invite a traveler", systemImage: "person.badge.plus")
+                        groupRow(
+                            title: groupModel.members.isEmpty
+                                ? "Travelers"
+                                : "\(groupModel.joinedCount) of \(groupModel.members.count) joined",
+                            systemImage: "person.2"
+                        )
+                    }
+                    NavigationLink {
+                        ChatView(model: ChatModel(
+                            chat: services.chat, tripID: tripID,
+                            myRole: myRole, currentUserID: currentUserID))
+                    } label: {
+                        groupRow(title: "Group chat", systemImage: "bubble.left.and.bubble.right")
+                    }
+                    if myRole.canOrganize {
+                        Button {
+                            showsInvite = true
+                        } label: {
+                            groupRow(title: "Invite a traveler", systemImage: "person.badge.plus")
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-            }
-            Section("Start something") {
-                Button {
-                    showsCreate = true
-                } label: {
-                    Label("Plan a trip", systemImage: "suitcase")
+
+                MPCard {
+                    MPSectionHeader("Start something")
+                    Button {
+                        showsCreate = true
+                    } label: {
+                        groupRow(title: "Plan a trip", systemImage: "suitcase")
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        showsImport = true
+                    } label: {
+                        groupRow(title: "Create from a group chat", systemImage: "text.bubble")
+                    }
+                    .buttonStyle(.plain)
                 }
-                Button {
-                    showsImport = true
-                } label: {
-                    Label("Create from a group chat", systemImage: "text.bubble")
-                }
-            }
-            Section {
+
                 Text("Your role: \(myRole.label) — \(myRole.blurb)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .mpFont(.caption)
+                    .foregroundStyle(MPColors.inkSoft)
             }
+            .padding(.horizontal, MPSpacing.gutter)
+            .padding(.vertical, MPSpacing.md)
         }
-        .tint(Style.accent)
+        .mpCanvasBackground()
+        .tint(MPColors.accent)
         .task { await groupModel.load() }
         .sheet(isPresented: $showsCreate) {
             NavigationStack {
@@ -116,6 +134,26 @@ public struct CollaborationGroupView: View {
                 InviteShareView(model: InviteModel(invites: services.invites, tripID: tripID))
             }
         }
+    }
+
+    private func groupRow(title: String, systemImage: String) -> some View {
+        HStack(spacing: MPSpacing.sm) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(MPColors.accent)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(title)
+                .mpFont(.body, weight: .medium)
+                .foregroundStyle(MPColors.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(MPColors.inkFaint)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: MPSpacing.minTouchTarget)
+        .contentShape(Rectangle())
     }
 }
 
@@ -146,7 +184,7 @@ public struct MembersView: View {
                             Text(member.name)
                             Text(member.statusLabel)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(MPColors.inkSoft)
                         }
                         Spacer()
                         if model.canOrganize, member.role != .owner {
@@ -175,6 +213,7 @@ public struct MembersView: View {
             }
         }
         .navigationTitle("Travelers")
+        .collaborationChrome()
         .overlay {
             if model.isLoading, model.members.isEmpty {
                 ProgressView("Loading travelers")
@@ -234,7 +273,7 @@ public struct InviteShareView: View {
                     if let expires = invite.expiresAt {
                         Text("This link expires \(expires.formatted(date: .abbreviated, time: .omitted)).")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(MPColors.inkSoft)
                     }
                 }
                 Section {
@@ -266,7 +305,7 @@ public struct InviteShareView: View {
                     }
                     Text(model.role.blurb)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MPColors.inkSoft)
                     if let error = model.errorMessage {
                         ErrorBanner(message: error)
                     }
@@ -279,7 +318,7 @@ public struct InviteShareView: View {
             }
         }
         .navigationTitle("Invite")
-        .tint(Style.accent)
+        .collaborationChrome()
     }
 
     private func copy(_ text: String) {
@@ -326,7 +365,7 @@ public struct RedeemInviteView: View {
                 Section {
                     Label("You have a trip invitation", systemImage: "envelope.open")
                     Text("Sign in to join the trip. We'll keep the invitation ready while you do.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MPColors.inkSoft)
                     Button("Discard invitation", role: .destructive) {
                         model.discardPending()
                     }
@@ -334,12 +373,12 @@ public struct RedeemInviteView: View {
             case .joined(let trip):
                 Section {
                     Label("Welcome aboard — you joined \(trip.name)!", systemImage: "checkmark.circle")
-                        .foregroundStyle(Style.accent)
+                        .foregroundStyle(MPColors.accent)
                 }
             case .enterCode:
                 Section {
                     Text("Enter the invitation code from your trip organizer to join the group.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MPColors.inkSoft)
                     TextField("Invitation code", text: $model.codeText)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -355,7 +394,7 @@ public struct RedeemInviteView: View {
             }
         }
         .navigationTitle("Join a trip")
-        .tint(Style.accent)
+        .collaborationChrome()
     }
 }
 
@@ -387,7 +426,7 @@ public struct TripCreationView: View {
                 Section {
                     Label("Trip created — your packing list is ready!",
                           systemImage: "checkmark.circle")
-                        .foregroundStyle(Style.accent)
+                        .foregroundStyle(MPColors.accent)
                     Text(created.name)
                     Button("Done") { dismiss() }
                 }
@@ -395,11 +434,11 @@ public struct TripCreationView: View {
                 Section {
                     Text("Plan a Trip · Step \(model.step + 1) of \(TripDraft.stepTitles.count)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MPColors.inkSoft)
                     ProgressView(
                         value: Double(model.step + 1),
                         total: Double(TripDraft.stepTitles.count))
-                        .tint(Style.accent)
+                        .tint(MPColors.accent)
                         .accessibilityLabel(
                             "Step \(model.step + 1) of \(TripDraft.stepTitles.count): \(model.stepTitle)")
                 }
@@ -427,7 +466,7 @@ public struct TripCreationView: View {
             }
         }
         .navigationTitle(model.stepTitle)
-        .tint(Style.accent)
+        .collaborationChrome()
     }
 
     @ViewBuilder
@@ -488,7 +527,7 @@ public struct TripCreationView: View {
                 Button("Add traveler") { model.addTraveler() }
                 Text("Travelers you add get an invitation link from the Group tab.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(MPColors.inkSoft)
             }
         case 3:
             Section("Activities") {
@@ -498,11 +537,11 @@ public struct TripCreationView: View {
                     } label: {
                         HStack {
                             Text(activity.label)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(MPColors.ink)
                             Spacer()
                             if model.isActivitySelected(activity) {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(Style.accent)
+                                    .foregroundStyle(MPColors.accent)
                             }
                         }
                     }
@@ -549,7 +588,7 @@ public struct ChatImportView: View {
             case .paste:
                 Section {
                     Text("Paste a group chat and we'll guess the trip from it. You'll check everything before anything is created.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MPColors.inkSoft)
                     TextField("Paste the chat here", text: $model.rawText, axis: .vertical)
                         .lineLimit(8...16)
                         .autocorrectionDisabled()
@@ -580,7 +619,7 @@ public struct ChatImportView: View {
                     if model.draft.travelers.isEmpty {
                         Text("No names spotted — you can invite people after creating the trip.")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(MPColors.inkSoft)
                     }
                 }
                 if !model.draft.activities.isEmpty {
@@ -593,7 +632,7 @@ public struct ChatImportView: View {
                 Section {
                     Text("The pasted chat becomes the trip's chat history, marked as imported. Only paste a chat you're part of and happy to share with the trip.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(MPColors.inkSoft)
                     if let error = model.errorMessage {
                         ErrorBanner(message: error)
                     }
@@ -606,7 +645,7 @@ public struct ChatImportView: View {
             case .created(let trip, let seed):
                 Section {
                     Label("\(trip.name) is created!", systemImage: "checkmark.circle")
-                        .foregroundStyle(Style.accent)
+                        .foregroundStyle(MPColors.accent)
                     switch seed {
                     case .seeded(let count, let truncated):
                         Text(truncated
@@ -623,7 +662,7 @@ public struct ChatImportView: View {
             }
         }
         .navigationTitle("Create from a chat")
-        .tint(Style.accent)
+        .collaborationChrome()
     }
 
     private func dateBinding(_ keyPath: WritableKeyPath<TripDraft, Date?>) -> Binding<Date> {
@@ -683,7 +722,8 @@ public struct ChatView: View {
             composer
         }
         .navigationTitle("Group chat")
-        .tint(Style.accent)
+        .mpCanvasBackground()
+        .tint(MPColors.accent)
         .task { await model.refresh() }
         .onChange(of: scenePhase) { _, phase in
             // Foreground sync: pick up what arrived while away.
@@ -698,10 +738,11 @@ public struct ChatView: View {
         switch message.origin {
         case .system:
             Text(message.body)
-                .font(.caption.weight(.semibold))
+                .mpFont(.caption, weight: .semibold)
+                .foregroundStyle(MPColors.ink)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(.quaternary, in: Capsule())
+                .background(MPColors.surfaceAlt, in: Capsule())
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel("Trip update: \(message.body)")
         case .authenticated, .imported:
@@ -710,24 +751,27 @@ public struct ChatView: View {
                 if !mine {
                     HStack(spacing: 6) {
                         Text(message.authorName)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .mpFont(.caption, weight: .semibold)
+                            .foregroundStyle(MPColors.inkSoft)
                         if message.origin == .imported {
-                            Text("Imported")
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(.quaternary, in: Capsule())
+                            MPChip("Imported")
                         }
                     }
                 }
                 Text(message.body)
+                    .mpFont(.body)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(
-                        mine ? Style.accent : Color.secondary.opacity(0.15),
-                        in: RoundedRectangle(cornerRadius: 16))
-                    .foregroundStyle(mine ? .white : .primary)
+                        mine ? MPColors.accent : MPColors.surface,
+                        in: RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous))
+                    .overlay {
+                        if !mine {
+                            RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
+                                .strokeBorder(MPColors.border, lineWidth: 1)
+                        }
+                    }
+                    .foregroundStyle(mine ? MPColors.onAccent : MPColors.ink)
             }
             .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
             .accessibilityElement(children: .combine)
@@ -744,12 +788,21 @@ public struct ChatView: View {
             HStack {
                 TextField("Message the group", text: $model.draft, axis: .vertical)
                     .lineLimit(1...4)
-                    .textFieldStyle(.roundedBorder)
+                    .mpFont(.body)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: MPSpacing.minTouchTarget)
+                    .background(MPColors.surface, in: RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
+                            .strokeBorder(MPColors.borderControl, lineWidth: 1)
+                    }
                 Button {
                     Task { await model.send() }
                 } label: {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.title2)
+                        .foregroundStyle(MPColors.accent)
+                        .frame(width: MPSpacing.minTouchTarget, height: MPSpacing.minTouchTarget)
                 }
                 .disabled(model.isSending || model.draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityLabel("Send message")
@@ -757,8 +810,8 @@ public struct ChatView: View {
             .padding()
         } else {
             Text("Viewers can read the chat but can't post.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .mpFont(.caption)
+                .foregroundStyle(MPColors.inkSoft)
                 .padding()
         }
     }

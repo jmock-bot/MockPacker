@@ -11,8 +11,8 @@
  */
 // Bumped to v2: the precache list gained the brand webfont, and a renamed cache
 // is what makes existing installs pick it up on next activation.
-const SHELL_CACHE = 'mp-shell-v2';
-const ASSET_CACHE = 'mp-assets-v2';
+const SHELL_CACHE = 'mp-shell-v3';
+const ASSET_CACHE = 'mp-assets-v3';
 
 const PRECACHE = [
   '/',

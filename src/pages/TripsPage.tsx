@@ -9,6 +9,7 @@ import {
   Chip,
   ConfirmDialog,
   EmptyState,
+  IconButton,
   SectionTitle,
   SkeletonCard,
   SkeletonScreen,
@@ -48,13 +49,17 @@ export function TripsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Hero: how many trips you have. */}
       <header className="hero-glide flex items-end justify-between gap-3 pt-2">
         <div className="min-w-0">
-          <h1 className="truncate text-label text-ink-soft">Trips{activeTrip ? ` · Active: ${activeTrip.name}` : ''}</h1>
-          <p className="mt-1 text-ink">
-            <span className="text-display tabular-nums">{trips.length}</span>{' '}
-            <span className="text-body font-semibold text-ink-soft">trip{trips.length === 1 ? '' : 's'}</span>
+          <h1 className="text-label text-ink-soft">Your trips</h1>
+          <p className="mt-1 truncate text-title text-ink">
+            {activeTrip
+              ? [activeTrip.city, activeTrip.region].filter(Boolean).join(', ') || activeTrip.name
+              : 'Plan the next destination'}
+          </p>
+          <p className="mt-1 text-body text-ink-soft">
+            {trips.length} trip{trips.length === 1 ? '' : 's'}
+            {activeTrip ? ` · Active: ${activeTrip.name}` : ''}
           </p>
         </div>
         <Button className="shrink-0 whitespace-nowrap" onClick={() => navigate('/trips/new')}><Icon name="plus" size={16} /> Plan a Trip</Button>
@@ -100,48 +105,48 @@ export function TripsPage() {
           {trips.map((t) => {
             const dd = daysUntil(t.start_date);
             const isActive = activeTrip?.id === t.id;
+            const destination = [t.city, t.region].filter(Boolean).join(', ') || 'Destination TBD';
             return (
-              <Card key={t.id}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-body font-bold text-ink">
-                      <Icon name={TYPE_ICONS[t.trip_type]} size={18} className="shrink-0 text-ink-soft" />
-                      <span className="truncate">{t.name}</span>
-                      {t.is_demo && <Chip tone="info">Demo</Chip>}
-                    </p>
-                    <p className="text-body text-ink-faint">
-                      {[t.city, t.region].filter(Boolean).join(', ')}
-                    </p>
-                    <p className="text-caption text-ink-faint">
-                      {shortDate(t.start_date)} – {shortDate(t.end_date)}
-                      {dd != null && dd >= 0 && (
-                        <span className="ml-2 font-semibold text-ink">in {dd}d</span>
-                      )}
-                    </p>
-                  </div>
+              <Card key={t.id} className="!p-0 overflow-hidden">
+                <div className="border-b border-line bg-cream px-5 py-4">
+                  <p className="flex items-center gap-1.5 text-label text-ink-soft">
+                    <Icon name="pin" size={14} className="shrink-0" />
+                    <span className="truncate">{destination}</span>
+                  </p>
+                  <p className="mt-1 flex items-center gap-2 text-title text-ink">
+                    <Icon name={TYPE_ICONS[t.trip_type]} size={18} className="shrink-0 text-ink-soft" />
+                    <span className="truncate">{t.name}</span>
+                    {t.is_demo && <Chip tone="info">Demo</Chip>}
+                  </p>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {isActive ? (
-                    <Chip tone="success">Active trip</Chip>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      className=" px-3 text-caption"
-                      onClick={() => {
-                        setActiveTripId(t.id);
-                        navigate('/');
-                      }}
-                    >
-                      Open
-                    </Button>
-                  )}
-                  <Button
-                    variant="tertiary"
-                    className=" px-3 text-caption text-danger"
-                    onClick={() => setConfirmDelete(t)}
-                  >
-                    Delete
-                  </Button>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="text-caption text-ink-soft">
+                      {shortDate(t.start_date)} – {shortDate(t.end_date)}
+                    </p>
+                    {dd != null && dd >= 0 && (
+                      <p className="mt-1">
+                        <Chip tone="info">{dd === 0 ? 'Departs today' : `In ${dd} day${dd === 1 ? '' : 's'}`}</Chip>
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {isActive ? (
+                      <Chip tone="success">Active trip</Chip>
+                    ) : (
+                      <Button
+                        onClick={() => {
+                          setActiveTripId(t.id);
+                          navigate('/');
+                        }}
+                      >
+                        Open
+                      </Button>
+                    )}
+                    <IconButton label={`Delete ${t.name}`} onClick={() => setConfirmDelete(t)}>
+                      <Icon name="trash" size={16} />
+                    </IconButton>
+                  </div>
                 </div>
               </Card>
             );
@@ -170,7 +175,7 @@ export function TripsPage() {
             onChange={(e) => setJoinCode(e.target.value)}
             placeholder="Paste invitation code"
             aria-label="Invitation code"
-            className="min-h-[44px] w-full rounded-xl border border-line-control bg-card px-3 text-body text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
+            className="min-h-[44px] w-full rounded-md border border-line-control bg-card px-3 text-body text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
           />
           <Button type="submit" disabled={!joinCode.trim()} className="shrink-0">
             Join

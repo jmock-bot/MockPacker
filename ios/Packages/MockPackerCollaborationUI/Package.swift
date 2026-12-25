@@ -9,8 +9,16 @@ let package = Package(
     name: "MockPackerCollaborationUI",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "MockPackerCollaborationUI", targets: ["MockPackerCollaborationUI"])],
+    dependencies: [
+        .package(path: "../MockPackerUIStyle"),
+    ],
     targets: [
-        .target(name: "MockPackerCollaborationUI"),
+        .target(
+            name: "MockPackerCollaborationUI",
+            dependencies: [
+                .product(name: "MockPackerUIStyle", package: "MockPackerUIStyle"),
+            ]
+        ),
         .testTarget(
             name: "MockPackerCollaborationUITests",
             dependencies: ["MockPackerCollaborationUI"]

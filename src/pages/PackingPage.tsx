@@ -4,7 +4,19 @@ import { useTrip } from '../context/TripContext';
 import { useToast } from '../context/ToastContext';
 import { BAG_STATUS_META, PACKING_CATEGORIES } from '../lib/statuses';
 import { percent, shortDate } from '../lib/format';
-import { Button, Card, Chip, ConfirmDialog, EmptyState, ProgressBar, Select, Spinner } from '../components/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  ProgressBar,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  SkeletonCard,
+  SkeletonScreen,
+} from '../components/ui';
 import { ItemFormModal } from '../components/ItemFormModal';
 import { MemberChip } from '../components/shared';
 import { Icon } from '../components/Icon';
@@ -55,7 +67,19 @@ export function PackingPage() {
         action={<Link to="/trips" className="inline-flex min-h-[44px] items-center text-body font-semibold text-accent underline underline-offset-2">Go to Trips →</Link>}
       />
     );
-  if (loading) return <Spinner label="Loading the packing list" />;
+  if (loading)
+    return (
+      <SkeletonScreen label="Loading the packing list">
+        <div className="pt-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="mt-3 h-10 w-40" />
+        </div>
+        <Skeleton className="h-2.5 w-full rounded-full" />
+        <Skeleton className="h-11 w-full rounded-md" />
+        <SkeletonCard />
+        <SkeletonCard />
+      </SkeletonScreen>
+    );
 
   const packedCount = items.filter((i) => i.packed).length;
   const overallPct = items.length ? (packedCount / items.length) * 100 : 0;
@@ -93,28 +117,18 @@ export function PackingPage() {
             <option key={m.id} value={m.id}>{m.name}</option>
           ))}
         </Select>
-        <div role="group" aria-label="Filter by status" className="plane-content flex overflow-hidden rounded-xl">
-          {(
-            [
-              ['all', 'All'],
-              ['unpacked', 'To pack'],
-              ['packed', 'Packed'],
-              ['toBuy', 'To buy'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setStatusFilter(key)}
-              aria-pressed={statusFilter === key}
-              className={`min-h-[44px] min-w-[44px] px-3 text-label ${
-                statusFilter === key ? 'bg-accent text-on-accent' : 'text-ink-soft'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Filter by status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'unpacked', label: 'To pack' },
+            { value: 'packed', label: 'Packed' },
+            { value: 'toBuy', label: 'To buy' },
+          ]}
+          className="min-w-[16rem] flex-1"
+        />
       </div>
 
       {lastMinute.length > 0 && statusFilter === 'all' && (
@@ -137,7 +151,7 @@ export function PackingPage() {
         byCategory.map(([category, catItems]) => (
           <Card key={category} className="!p-0">
             <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-              <h2 className="text-body font-bold text-ink">{category}</h2>
+              <h2 className="text-title text-ink">{category}</h2>
               <span className="text-caption tabular-nums text-ink-faint">
                 {catItems.filter((i) => i.packed).length}/{catItems.length}
               </span>
@@ -167,7 +181,7 @@ export function PackingPage() {
                       </p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         {member ? <MemberChip member={member} /> : <Chip tone="neutral">Shared</Chip>}
-                        <Chip className={BAG_STATUS_META[item.status].chip}>{BAG_STATUS_META[item.status].label}</Chip>
+                        <Chip tone={BAG_STATUS_META[item.status].tone}>{BAG_STATUS_META[item.status].label}</Chip>
                         {!item.required && <Chip tone="neutral">Optional</Chip>}
                         {item.last_minute && <Chip tone="warning">Last minute</Chip>}
                         {item.day && <Chip tone="info">{shortDate(item.day).replace(/, \d{4}$/, '')}</Chip>}

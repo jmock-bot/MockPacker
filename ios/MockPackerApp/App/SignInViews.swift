@@ -1,13 +1,14 @@
 import MockPackerContracts
 import MockPackerShell
+import MockPackerUIStyle
 import SwiftUI
 
 /// The same minimum as the website.
 private let minimumPasswordLength = 8
 
-// Use the adaptive label color rather than the very faint default field prompt.
+// Use the documented secondary ink so prompts stay above 4.5:1 on the canvas.
 private func fieldPrompt(_ title: LocalizedStringKey) -> Text {
-    Text(title).foregroundColor(.primary.opacity(0.7))
+    Text(title).foregroundColor(MPColors.inkSoft)
 }
 
 struct SignInView: View {
@@ -21,8 +22,16 @@ struct SignInView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Form {
+                Section {
+                    brandHeader
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+
                 if model.pendingInvite != nil {
                     Label("Sign in to open your trip invitation.", systemImage: "envelope.open")
+                        .mpFont(.body)
+                        .foregroundStyle(MPColors.ink)
                 }
                 Section {
                     EmailField(email: $email)
@@ -30,6 +39,7 @@ struct SignInView: View {
                         .textContentType(.password)
                         .submitLabel(.go)
                         .onSubmit(signIn)
+                        .mpFont(.body)
                 }
                 Section {
                     SubmitButton(title: "Sign in", isReady: isReady, action: signIn)
@@ -40,16 +50,23 @@ struct SignInView: View {
                         Button("Continue with \(provider.rawValue.capitalized)") {
                             Task { await model.signIn(with: provider) }
                         }
+                        .mpFont(.body, weight: .semibold)
+                        .frame(minHeight: MPSpacing.minTouchTarget)
                     }
                     NavigationLink("Email me a sign-in link", value: Page.emailLink)
+                        .frame(minHeight: MPSpacing.minTouchTarget)
                 }
                 Section {
                     NavigationLink("Create an account", value: Page.createAccount)
+                        .frame(minHeight: MPSpacing.minTouchTarget)
                     NavigationLink("Forgot your password?", value: Page.resetPassword)
+                        .frame(minHeight: MPSpacing.minTouchTarget)
                 }
             }
             .disabled(model.isWorking)
             .navigationTitle("MockPacker")
+            .navigationBarTitleDisplayMode(.inline)
+            .signInChrome()
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .createAccount: CreateAccountView(email: $email)
@@ -61,6 +78,27 @@ struct SignInView: View {
             }
         }
         .onChange(of: path) { model.clearMessages() }
+    }
+
+    private var brandHeader: some View {
+        VStack(spacing: MPSpacing.xs) {
+            Image(systemName: "suitcase.fill")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(MPColors.onAccent)
+                .frame(width: 56, height: 56)
+                .background(MPColors.accent, in: RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous))
+                .accessibilityHidden(true)
+            Text("MockPacker")
+                .mpFont(.body, weight: .bold)
+                .foregroundStyle(MPColors.ink)
+            Text("Turning group chats into group trips.")
+                .mpFont(.body)
+                .foregroundStyle(MPColors.inkSoft)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, MPSpacing.sm)
+        .accessibilityElement(children: .combine)
     }
 
     private var isReady: Bool { !email.isEmpty && !password.isEmpty }
@@ -85,6 +123,7 @@ private struct CreateAccountView: View {
                 SecureField("Password", text: $password, prompt: fieldPrompt("Password")).textContentType(.newPassword)
             } footer: {
                 Text("Your trip group sees your name. Use at least \(minimumPasswordLength) characters for your password.")
+                    .foregroundStyle(MPColors.inkSoft)
             }
             Section {
                 SubmitButton(title: "Create account", isReady: isReady) {
@@ -95,6 +134,7 @@ private struct CreateAccountView: View {
         }
         .disabled(model.isWorking)
         .navigationTitle("Create account")
+        .signInChrome()
     }
 
     private var isReady: Bool {
@@ -119,6 +159,7 @@ private struct EmailRequestView: View {
         }
         .disabled(model.isWorking)
         .navigationTitle(title)
+        .signInChrome()
     }
 }
 
@@ -134,6 +175,7 @@ struct NewPasswordView: View {
                     SecureField("New password", text: $password, prompt: fieldPrompt("New password")).textContentType(.newPassword)
                 } footer: {
                     Text("Use at least \(minimumPasswordLength) characters.")
+                        .foregroundStyle(MPColors.inkSoft)
                 }
                 Section {
                     SubmitButton(title: "Save password", isReady: password.count >= minimumPasswordLength) {
@@ -143,11 +185,13 @@ struct NewPasswordView: View {
                 }
                 Section {
                     Button("Cancel and sign out", role: .cancel) { Task { await model.signOut() } }
+                        .frame(minHeight: MPSpacing.minTouchTarget)
                 }
             }
             .disabled(model.isWorking)
             .navigationTitle("Choose a new password")
             .navigationBarTitleDisplayMode(.inline)
+            .signInChrome()
         }
     }
 }
@@ -163,6 +207,7 @@ private struct EmailField: View {
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .mpFont(.body)
     }
 }
 
@@ -173,26 +218,16 @@ private struct SubmitButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack {
-                Text(title).bold()
-                Spacer()
-                if model.isWorking { ProgressView() }
-            }
-        }
-        .buttonStyle(SubmitRowStyle())
-        .disabled(!isReady)
-    }
-}
-
-private struct SubmitRowStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .contentShape(Rectangle())
-            .foregroundStyle(isEnabled ? Color.accentColor : Color.primary.opacity(0.7))
-            .opacity(configuration.isPressed ? 0.85 : 1)
+        MPButton(
+            title,
+            variant: .primary,
+            fullWidth: true,
+            isLoading: model.isWorking,
+            action: action
+        )
+        .disabled(!isReady || model.isWorking)
+        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+        .listRowBackground(Color.clear)
     }
 }
 
@@ -202,14 +237,23 @@ private struct MessageRow: View {
     var body: some View {
         Group {
             if let error = model.errorMessage {
-                Label(error, systemImage: "exclamationmark.triangle")
+                MPWarningBanner(error, tone: .danger)
             } else if let notice = model.noticeMessage {
-                Label(notice, systemImage: "checkmark.circle")
+                MPWarningBanner(notice, tone: .info, systemImage: "checkmark.circle")
             }
         }
         .onChange(of: model.errorMessage ?? model.noticeMessage) { _, message in
             guard let message else { return }
             AccessibilityNotification.Announcement(message).post()
         }
+    }
+}
+
+private extension View {
+    func signInChrome() -> some View {
+        self
+            .tint(MPColors.accent)
+            .scrollContentBackground(.hidden)
+            .mpCanvasBackground()
     }
 }
