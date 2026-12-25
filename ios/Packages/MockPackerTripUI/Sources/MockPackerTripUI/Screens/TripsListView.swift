@@ -286,7 +286,7 @@ public struct TripsListView: View {
 
             Text("Or tap the invitation link your organizer shared to jump straight into the trip.")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

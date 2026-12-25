@@ -268,7 +268,8 @@ public struct TripHomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MPSpacing.xs)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MPColors.canvasBase)
         .accessibilityIdentifier("trip.home.summary")
     }
 
@@ -295,10 +296,6 @@ public struct TripHomeView: View {
             ("Activities", readiness.breakdown.activityPrep),
         ]
 
-        let columns = dynamicTypeSize > .large
-            ? [GridItem(.flexible(), spacing: MPSpacing.md)]
-            : [GridItem(.adaptive(minimum: 130), spacing: MPSpacing.md)]
-
         return MPCard {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: MPSpacing.md) {
@@ -311,29 +308,52 @@ public struct TripHomeView: View {
                 }
             }
 
-            LazyVGrid(columns: columns, spacing: MPSpacing.sm) {
+            readinessBreakdown(rows)
+                .padding(.top, MPSpacing.xs)
+        }
+    }
+
+    @ViewBuilder
+    private func readinessBreakdown(_ rows: [(String, Int)]) -> some View {
+        if dynamicTypeSize > .large {
+            VStack(alignment: .leading, spacing: MPSpacing.sm) {
                 ForEach(rows, id: \.0) { label, pct in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(label)
-                                .mpFont(.label)
-                                .foregroundStyle(MPColors.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 4)
-                            Text("\(pct)%")
-                                .mpFont(.label, monospacedDigits: true)
-                                .foregroundStyle(MPColors.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
-                    }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel(Text("\(label) progress"))
-                    .accessibilityValue(Text("\(pct) percent"))
+                    readinessBreakdownRow(label: label, pct: pct)
                 }
             }
-            .padding(.top, MPSpacing.xs)
+        } else {
+            VStack(alignment: .leading, spacing: MPSpacing.sm) {
+                ForEach(Array(stride(from: 0, to: rows.count, by: 2)), id: \.self) { index in
+                    HStack(alignment: .top, spacing: MPSpacing.md) {
+                        readinessBreakdownRow(label: rows[index].0, pct: rows[index].1)
+                        if index + 1 < rows.count {
+                            readinessBreakdownRow(label: rows[index + 1].0, pct: rows[index + 1].1)
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    private func readinessBreakdownRow(label: String, pct: Int) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label)
+                    .mpFont(.label)
+                    .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Text("\(pct)%")
+                    .mpFont(.label, monospacedDigits: true)
+                    .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("\(label) progress"))
+        .accessibilityValue(Text("\(pct) percent"))
     }
 
     private var readinessTitle: some View {
@@ -369,7 +389,7 @@ public struct TripHomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Paste the chat — we’ll find the dates, spot & crew")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

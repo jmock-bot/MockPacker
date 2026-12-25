@@ -258,7 +258,7 @@ public struct PackingListView: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func packingCountNumeral(_ packedCount: Int) -> some View {

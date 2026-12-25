@@ -91,7 +91,7 @@ public extension View {
 
     /// Shrinks the scroll view so labels stay above the floating tab bar.
     func mpClearFloatingTabBar() -> some View {
-        padding(.bottom, 132)
+        padding(.bottom, 108)
     }
 
     /// Extra scrollable space so the last labels can move fully into view.

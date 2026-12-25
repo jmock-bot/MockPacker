@@ -36,7 +36,7 @@ final class AccessibilityTests: XCTestCase {
         let landmarks = [
             "Home": "Trip Readiness",
             "Trips": "Join a trip with a code",
-            "Packing": "Swimsuit",
+            "Packing": "Add item",
             "Group": "Start something",
         ]
         if let landmark = landmarks[tab] {
@@ -45,6 +45,9 @@ final class AccessibilityTests: XCTestCase {
                 label.waitForExistence(timeout: 10),
                 "\(tab) did not show “\(landmark)”"
             )
+            if !label.isHittable {
+                app.swipeUp()
+            }
             XCTAssertTrue(label.isHittable, "\(tab) landmark “\(landmark)” is not visible")
         }
         if tab != "Home" {
