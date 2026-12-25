@@ -63,9 +63,10 @@ public struct TripsListView: View {
             }
             .padding(.horizontal, MPSpacing.gutter)
             .padding(.vertical, MPSpacing.md)
+            .mpTabBarScrollClearance()
         }
-        .mpCanvasBackground()
         .mpClearFloatingTabBar()
+        .mpCanvasBackground()
         .navigationTitle("Trips")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -292,9 +293,11 @@ public struct TripsListView: View {
 
     private var joinCodeField: some View {
         let shape = RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
-        return TextField("Paste invitation code", text: $joinCode)
+        return TextField("Paste invitation code", text: $joinCode, axis: .vertical)
             .mpFont(.body)
             .foregroundStyle(MPColors.ink)
+            .lineLimit(1...3)
+            .fixedSize(horizontal: false, vertical: true)
             .autocorrectionDisabled()
             #if os(iOS)
             .textInputAutocapitalization(.never)
