@@ -128,6 +128,7 @@ public struct TripHomeView: View {
             VStack(alignment: .leading, spacing: MPSpacing.xs) {
                 MPSectionHeader("Today’s recommended actions")
                     .padding(.vertical, MPSpacing.xs)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(MPColors.canvasBase)
                 ForEach(suggestions.prefix(4)) { suggestion in
                     Button {

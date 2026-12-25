@@ -77,12 +77,12 @@ final class AccessibilityTests: XCTestCase {
         for group in groups {
             reselectTabIfNeeded(screen)
             do {
-                try check(group, screen: screen)
+                try run(group, screen: screen)
             } catch {
                 // One retry: Intel and busy simulators sometimes miss the audit deadline.
                 do {
                     reselectTabIfNeeded(screen)
-                    try check(group, screen: screen)
+                    try run(group, screen: screen)
                 } catch {
                     XCTFail("\(screen) audit group \(group.rawValue) could not complete: \(error)")
                 }
@@ -99,6 +99,7 @@ final class AccessibilityTests: XCTestCase {
             "Group": "Start something",
         ]
         guard let landmark = landmarks[screen] else { return }
+        scrollToTop()
         let button = app.tabBars.buttons[screen]
         if button.waitForExistence(timeout: 2) {
             button.tap()
@@ -108,13 +109,61 @@ final class AccessibilityTests: XCTestCase {
         if label.exists, !label.isHittable {
             app.swipeUp()
         }
+        XCTAssertTrue(label.isHittable, "\(screen) landmark “\(landmark)” is not visible before the audit")
     }
 
-    private func check(_ group: XCUIAccessibilityAuditType, screen: String) throws {
+    private func run(_ group: XCUIAccessibilityAuditType, screen: String) throws {
+        if group == .contrast {
+            try auditContrastAcrossScroll(screen: screen)
+        } else {
+            try check(group, screen: screen, visibleContrastOnly: false)
+        }
+    }
+
+    /// Contrast sampling fails for labels that are still below the fold, so check each viewport.
+    private func auditContrastAcrossScroll(screen: String) throws {
+        scrollToTop()
+        for _ in 0..<6 {
+            try check(.contrast, screen: screen, visibleContrastOnly: true)
+            app.swipeUp()
+        }
+        try check(.contrast, screen: screen, visibleContrastOnly: true)
+        scrollToTop()
+    }
+
+    private func scrollToTop() {
+        for _ in 0..<4 {
+            app.swipeDown()
+        }
+    }
+
+    private func check(
+        _ group: XCUIAccessibilityAuditType,
+        screen: String,
+        visibleContrastOnly: Bool
+    ) throws {
         try app.performAccessibilityAudit(for: group) { issue in
+            if visibleContrastOnly, let element = issue.element, !self.isFullyVisible(element) {
+                return true
+            }
             let element = issue.element.map { "\($0.elementType.rawValue) \"\($0.label)\"" } ?? "no element"
             XCTFail("\(screen): \(issue.compactDescription) [\(element)] \(issue.detailedDescription)")
             return true
         }
+    }
+
+    /// Labels under the floating tab bar or still below the fold are not contrast-sampled yet.
+    private func isFullyVisible(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        guard frame.width > 1, frame.height > 1 else { return false }
+        let window = app.windows.firstMatch.frame
+        let tabBar = app.tabBars.firstMatch
+        let visibleBottom = tabBar.exists ? tabBar.frame.minY : window.maxY
+        let visibleTop = window.minY + 44
+        return frame.minY >= visibleTop
+            && frame.maxY <= visibleBottom
+            && frame.minX >= window.minX
+            && frame.maxX <= window.maxX
     }
 }

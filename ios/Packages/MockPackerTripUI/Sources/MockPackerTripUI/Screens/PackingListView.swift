@@ -258,13 +258,12 @@ public struct PackingListView: View {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
     }
 
     private func packingCountNumeral(_ packedCount: Int) -> some View {
         Text("\(packedCount)")
             .font(.largeTitle.weight(.bold))
-            .monospacedDigit()
             .foregroundStyle(MPColors.ink)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -272,7 +271,6 @@ public struct PackingListView: View {
     private func packingCountCaption(total: Int, pct: Double) -> some View {
         Text("of \(total) packed · \(Int(pct.rounded()))%")
             .font(.body.weight(.semibold))
-            .monospacedDigit()
             .foregroundStyle(MPColors.ink)
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
@@ -372,19 +370,19 @@ public struct PackingListView: View {
 
     private var packingSearchField: some View {
         let shape = RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
-        return HStack(spacing: MPSpacing.xs) {
+        return HStack(alignment: .center, spacing: MPSpacing.xs) {
             Image(systemName: "magnifyingglass")
+                .font(.body)
                 .foregroundStyle(MPColors.inkSoft)
                 .accessibilityHidden(true)
-            TextField(text: $searchText, axis: .vertical) {
-                Text("Search packing items")
-                    .font(.body)
-                    .foregroundStyle(MPColors.ink)
-            }
+            TextField(
+                "Search packing items",
+                text: $searchText,
+                prompt: Text("Search packing items").foregroundStyle(MPColors.ink)
+            )
                 .font(.body)
                 .foregroundStyle(MPColors.ink)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 #endif
@@ -395,7 +393,7 @@ public struct PackingListView: View {
         .frame(minHeight: MPSpacing.minTouchTarget)
         .background(shape.fill(MPColors.surface))
         .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
         .accessibilityLabel("Search packing items")
     }
 

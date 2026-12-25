@@ -293,15 +293,14 @@ public struct TripsListView: View {
 
     private var joinCodeField: some View {
         let shape = RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
-        return TextField(text: $joinCode, axis: .vertical) {
-            Text("Paste invitation code")
-                .font(.body)
-                .foregroundStyle(MPColors.ink)
-        }
+        return TextField(
+            "Paste invitation code",
+            text: $joinCode,
+            prompt: Text("Paste invitation code").foregroundStyle(MPColors.ink)
+        )
             .font(.body)
             .foregroundStyle(MPColors.ink)
-            .lineLimit(nil)
-            .fixedSize(horizontal: false, vertical: true)
+            .lineLimit(1)
             .autocorrectionDisabled()
             #if os(iOS)
             .textInputAutocapitalization(.never)
