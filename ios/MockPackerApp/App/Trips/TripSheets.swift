@@ -79,7 +79,9 @@ struct JoinTripSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: isJoined ? .confirmationAction : .cancellationAction) {
-                        Button(isJoined ? "Open trip" : "Not now") { dismiss() }.disabled(model.isWorking)
+                        Button(isJoined ? "Open trip" : "Not now") { dismiss() }
+                            .disabled(model.isWorking)
+                            .accessibilityIdentifier(isJoined ? "Open trip" : "Not now")
                     }
                 }
         }

@@ -254,6 +254,6 @@ private extension View {
         self
             .tint(MPColors.accent)
             .scrollContentBackground(.hidden)
-            .mpCanvasBackground()
+            .background(MPColors.canvasBase.ignoresSafeArea())
     }
 }

@@ -26,7 +26,9 @@ private extension View {
         self
             .tint(MPColors.accent)
             .scrollContentBackground(.hidden)
-            .mpCanvasBackground()
+            // Solid canvas, not the GeometryReader glow: UI tests hang when that
+            // background sits behind a Form and the query walks the hierarchy.
+            .background(MPColors.canvasBase.ignoresSafeArea())
     }
 }
 
