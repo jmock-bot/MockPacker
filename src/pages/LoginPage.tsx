@@ -61,30 +61,25 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* Hero — the wordmark, set directly on the canvas. */}
-      <header className="hero-glide px-6 pb-6 pt-[max(3rem,env(safe-area-inset-top))] text-center">
+      <header className="px-6 pb-4 pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
         <img
           src="/icons/icon-192.png"
           alt=""
-          width={64}
-          height={64}
-          className="mx-auto mb-5 h-16 w-16 rounded-lg"
+          width={48}
+          height={48}
+          className="mx-auto mb-3 h-12 w-12 rounded-lg"
         />
-        <h1 className="text-display text-ink">MockPacker</h1>
-        <p className="mx-auto mt-3 max-w-xs text-body font-semibold text-ink text-balance">
+        <h1 className="text-title text-ink">MockPacker</h1>
+        <p className="mx-auto mt-1 max-w-sm text-body text-ink-soft">
           Turning group chats into group trips.
-        </p>
-        <p className="mx-auto mt-2 max-w-xs text-body text-ink-soft text-balance">
-          MockPacker keeps your group's packing lists, daily outfit plans, and shipment tracking in
-          one place — with a Trip Readiness score so nothing gets left behind.
         </p>
       </header>
 
-      <main className="plane-content mx-auto mb-6 w-[calc(100%-2rem)] max-w-md flex-1 rounded-xl px-6 py-8">
-        <h2 className="text-body font-bold text-ink">
+      <main className="plane-content mx-auto mb-6 w-[calc(100%-2rem)] max-w-md rounded-xl px-5 py-5">
+        <h2 className="text-title text-ink">
           {mode === 'signup' ? 'Create your account' : mode === 'signin' ? 'Sign in' : mode === 'magic' ? 'Email me a link' : 'Reset password'}
         </h2>
-        <p className="mb-5 text-body text-ink-faint">{TAGLINES[mode]}</p>
+        <p className="mb-4 text-body text-ink-soft">{TAGLINES[mode]}</p>
 
         <div className="flex flex-col gap-2">
           <Button variant="secondary" onClick={() => void oauth('google')}>
@@ -104,11 +99,11 @@ export function LoginPage() {
           </Button>
         </div>
 
-        <div className="my-5 flex items-center gap-3 text-caption text-ink-faint" aria-hidden="true">
+        <div className="my-4 flex items-center gap-3 text-caption text-ink-faint" aria-hidden="true">
           <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
         </div>
 
-        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
           {mode === 'signup' && (
             <Field label="Your name" required>
               {(id) => (
@@ -146,10 +141,19 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  placeholder="At least 8 characters"
+                  placeholder={mode === 'signup' ? 'At least 8 characters' : 'Password'}
                 />
               )}
             </Field>
+          )}
+          {mode === 'signin' && (
+            <button
+              type="button"
+              className="inline-flex min-h-[44px] items-center self-end text-label font-semibold text-accent"
+              onClick={() => setMode('reset')}
+            >
+              Forgot password?
+            </button>
           )}
 
           {error && <Warning tone="rose">{error}</Warning>}
@@ -165,23 +169,20 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <div className="mt-5 flex flex-col gap-2 text-center text-body">
+        <div className="mt-4 flex flex-col gap-2">
           {mode === 'signin' ? (
             <>
-              <button type="button" className="min-h-[44px] font-semibold text-accent underline underline-offset-2" onClick={() => setMode('signup')}>
+              <Button variant="secondary" onClick={() => setMode('signup')}>
                 New here? Create an account
-              </button>
-              <button type="button" className="min-h-[44px] text-accent underline underline-offset-2" onClick={() => setMode('magic')}>
+              </Button>
+              <Button variant="tertiary" onClick={() => setMode('magic')}>
                 Email me a magic link instead
-              </button>
-              <button type="button" className="min-h-[44px] text-accent underline underline-offset-2" onClick={() => setMode('reset')}>
-                Forgot password?
-              </button>
+              </Button>
             </>
           ) : (
-            <button type="button" className="min-h-[44px] font-semibold text-accent underline underline-offset-2" onClick={() => setMode('signin')}>
+            <Button variant="secondary" onClick={() => setMode('signin')}>
               Back to sign in
-            </button>
+            </Button>
           )}
         </div>
       </main>

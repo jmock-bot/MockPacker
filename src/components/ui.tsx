@@ -209,7 +209,7 @@ export function Card({
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 className="text-body font-semibold text-ink">{children}</h2>
+      <h2 className="text-title text-ink">{children}</h2>
       {action}
     </div>
   );
@@ -293,17 +293,21 @@ export function SegmentedControl<T extends string>({
   onChange,
   label,
   className = '',
+  kind = 'tabs',
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
   label: string;
   className?: string;
+  /** `pressed` is a filter group; `radio` is a single-choice setting. */
+  kind?: 'tabs' | 'pressed' | 'radio';
 }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const groupRole = kind === 'radio' ? 'radiogroup' : kind === 'pressed' ? 'group' : 'tablist';
   return (
     <div
-      role="tablist"
+      role={groupRole}
       aria-label={label}
       className={`relative flex rounded-md border border-line bg-cream p-1 ${className}`}
     >
@@ -317,16 +321,29 @@ export function SegmentedControl<T extends string>({
           transform: `translateX(calc(${index} * 100%))`,
         }}
       />
-      {options.map((o) => {
+      {options.map((o, i) => {
         const on = o.value === value;
         return (
           <button
             key={o.value}
             type="button"
-            role="tab"
-            aria-selected={on}
+            role={kind === 'radio' ? 'radio' : kind === 'pressed' ? undefined : 'tab'}
+            aria-selected={kind === 'tabs' ? on : undefined}
+            aria-checked={kind === 'radio' ? on : undefined}
+            aria-pressed={kind === 'pressed' ? on : undefined}
+            tabIndex={kind === 'radio' ? (on ? 0 : -1) : undefined}
             onClick={() => onChange(o.value)}
-            className={`relative min-h-[44px] flex-1 rounded-[calc(var(--radius-md)-4px)] px-3 text-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            onKeyDown={(e) => {
+              if (kind !== 'radio') return;
+              const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+              if (!delta) return;
+              e.preventDefault();
+              const nextIndex = (i + delta + options.length) % options.length;
+              onChange(options[nextIndex].value);
+              const buttons = e.currentTarget.parentElement?.querySelectorAll('button');
+              buttons?.[nextIndex]?.focus();
+            }}
+            className={`relative min-h-[44px] flex-1 whitespace-nowrap rounded-[calc(var(--radius-md)-4px)] px-2 text-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               on ? 'text-ink' : 'text-ink-faint hover:text-ink-soft'
             }`}
           >
@@ -567,7 +584,7 @@ export function Field({
 // so a dead field reads as dead. Without it a disabled input was pixel-identical
 // to a live one, and the only feedback was that typing did nothing.
 const inputClass =
-  'min-h-[44px] w-full min-w-0 rounded-xl border border-line-control bg-card px-3 text-body text-ink placeholder:text-ink-soft ' +
+  'min-h-[44px] w-full min-w-0 rounded-md border border-line-control bg-card px-3 text-body text-ink placeholder:text-ink-soft ' +
   'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ' +
   'disabled:cursor-not-allowed disabled:opacity-45 disabled:bg-cream';
 
@@ -616,7 +633,7 @@ export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
     <textarea
       rows={3}
       {...props}
-      className={`w-full rounded-xl border border-line-control bg-card px-3 py-2 text-body text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ${props.className ?? ''}`}
+      className={`w-full rounded-md border border-line-control bg-card px-3 py-2 text-body text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 ${props.className ?? ''}`}
     />
   );
 }
@@ -825,7 +842,7 @@ export function Modal({
         {/* Grab handle — signals "this is a sheet you can dismiss" on mobile. */}
         <div aria-hidden="true" className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden" />
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-body font-bold text-ink">
+          <h2 id={titleId} className="text-title text-ink">
             {title}
           </h2>
           <IconButton label="Close dialog" onClick={onClose} className="-mr-1 shrink-0">

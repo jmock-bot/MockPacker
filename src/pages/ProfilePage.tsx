@@ -4,15 +4,15 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTheme, type ThemePref } from '../context/ThemeContext';
 import { publicAvatarUrl, uploadAvatar } from '../lib/supabase';
-import { Button, Card, Field, SectionTitle, Select, TextArea, TextInput } from '../components/ui';
-import { Icon, type IconName } from '../components/Icon';
+import { Button, Card, Field, SectionTitle, SegmentedControl, Select, TextArea, TextInput } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 const FITS = ['', 'slim', 'regular', 'relaxed', 'oversized'];
 
-const THEME_OPTIONS: { value: ThemePref; label: string; icon: IconName }[] = [
-  { value: 'light', label: 'Light', icon: 'sun' },
-  { value: 'system', label: 'System', icon: 'monitor' },
-  { value: 'dark', label: 'Dark', icon: 'moon' },
+const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'system', label: 'System' },
+  { value: 'dark', label: 'Dark' },
 ];
 
 export function ProfilePage() {
@@ -120,26 +120,13 @@ export function ProfilePage() {
 
       <Card className="flex flex-col gap-3">
         <SectionTitle>Appearance</SectionTitle>
-        <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-1 rounded-xl bg-cream p-1">
-          {THEME_OPTIONS.map((opt) => {
-            const active = theme === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setTheme(opt.value)}
-                className={`flex min-h-[44px] flex-1 basis-[5.5rem] items-center justify-center gap-1.5 rounded-lg py-2 text-body font-semibold ${
-                  active ? 'bg-card text-ink shadow-content' : 'text-ink-soft hover:text-ink'
-                }`}
-              >
-                <Icon name={opt.icon} size={16} />
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          kind="radio"
+          label="Theme"
+          value={theme}
+          onChange={setTheme}
+          options={THEME_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+        />
         <p className="text-caption text-ink-faint">
           {theme === 'system'
             ? 'Matches your device appearance.'

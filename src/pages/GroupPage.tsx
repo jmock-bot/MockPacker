@@ -5,7 +5,7 @@ import { useTrip } from '../context/TripContext';
 import { useToast } from '../context/ToastContext';
 import { ROLE_META, THEME_STATUS_META } from '../lib/statuses';
 import { dayLabel, timeAgo } from '../lib/format';
-import { Button, Card, Chip, ConfirmDialog, EmptyState, Field, Modal, SectionTitle, Select, Spinner, TextArea, TextInput } from '../components/ui';
+import { Button, Card, Chip, ConfirmDialog, EmptyState, Field, Modal, SectionTitle, Select, Skeleton, SkeletonCard, SkeletonScreen, TextArea, TextInput } from '../components/ui';
 import { MemberDot, PhotoCard, CommentThread, TripImage } from '../components/shared';
 import { Icon } from '../components/Icon';
 import type { Photo, Theme, TripMember, TripRole } from '../lib/types';
@@ -81,7 +81,19 @@ export function GroupPage() {
         action={<Link to="/trips" className="inline-flex min-h-[44px] items-center text-body font-semibold text-accent underline underline-offset-2">Go to Trips →</Link>}
       />
     );
-  if (loading) return <Spinner label="Loading the group" />;
+  if (loading)
+    return (
+      <SkeletonScreen label="Loading the group">
+        <div className="pt-2">
+          <Skeleton className="h-3 w-32" />
+          <Skeleton className="mt-3 h-10 w-28" />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      </SkeletonScreen>
+    );
 
   const invite = async () => {
     if (!inviteName.trim()) return;
@@ -242,7 +254,7 @@ export function GroupPage() {
                         {t.colors && <> · Palette: {t.colors}</>}
                       </p>
                     </div>
-                    <Chip className={THEME_STATUS_META[t.status].chip}>{THEME_STATUS_META[t.status].label}</Chip>
+                    <Chip tone={THEME_STATUS_META[t.status].tone}>{THEME_STATUS_META[t.status].label}</Chip>
                   </div>
                   {t.description && <p className="mt-1 text-body text-ink-soft">{t.description}</p>}
                   {(t.suggested_clothing || t.required_accessories) && (

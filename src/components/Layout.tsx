@@ -30,15 +30,15 @@ const SIDEBAR_ITEMS: NavItem[] = [
 // Five primary destinations for the mobile tab bar; the rest live in "More".
 const MOBILE_ITEMS: NavItem[] = [
   { to: '/', label: 'Home', icon: 'home' },
-  { to: '/chat', label: 'Chat', icon: 'comment' },
+  { to: '/packing', label: 'Packing', icon: 'checklist' },
   { to: '/days', label: 'Days', icon: 'calendar' },
-  { to: '/bag', label: 'Bag', icon: 'bag' },
+  { to: '/chat', label: 'Chat', icon: 'comment' },
   { to: '/group', label: 'Group', icon: 'users' },
 ];
 
 const MORE_ITEMS: NavItem[] = [
   { to: '/trips', label: 'Trips', icon: 'compass' },
-  { to: '/packing', label: 'Packing', icon: 'checklist' },
+  { to: '/bag', label: 'Bag', icon: 'bag' },
   { to: '/search', label: 'Shop', icon: 'search' },
   { to: '/shipments', label: 'Shipments', icon: 'truck' },
   { to: '/profile', label: 'Profile', icon: 'user' },
