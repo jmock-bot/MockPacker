@@ -5,7 +5,17 @@ import { useToast } from '../context/ToastContext';
 import { BAG_STATUSES, BAG_STATUS_META } from '../lib/statuses';
 import { money } from '../lib/format';
 import { safeLink } from '../lib/safeUrl';
-import { Button, Card, Chip, EmptyState, Select, Spinner } from '../components/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  FilterChip,
+  Select,
+  Skeleton,
+  SkeletonCard,
+  SkeletonScreen,
+} from '../components/ui';
 import { MemberChip, TripImage } from '../components/shared';
 import { Icon } from '../components/Icon';
 import { ItemFormModal } from '../components/ItemFormModal';
@@ -44,7 +54,18 @@ export function BagPage() {
         action={<Link to="/trips" className="inline-flex min-h-[44px] items-center text-body font-semibold text-accent underline underline-offset-2">Go to Trips →</Link>}
       />
     );
-  if (loading) return <Spinner label="Opening the bag" />;
+  if (loading)
+    return (
+      <SkeletonScreen label="Opening the bag">
+        <div className="pt-2">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="mt-3 h-10 w-36" />
+        </div>
+        <Skeleton className="h-11 w-full rounded-full" />
+        <SkeletonCard />
+        <SkeletonCard />
+      </SkeletonScreen>
+    );
 
   const toBuy = items.filter((i) => i.status === 'need' || i.status === 'considering');
   const inTransit = items.filter((i) => i.status === 'ordered' || i.status === 'shipped');
@@ -70,30 +91,20 @@ export function BagPage() {
 
       {/* Status pipeline filter */}
       <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Filter by bag status">
-        <button
-          type="button"
-          onClick={() => setStatusFilter('all')}
-          aria-pressed={statusFilter === 'all'}
-          className={`min-h-[44px] shrink-0 rounded-full border px-3 text-label font-semibold ${
-            statusFilter === 'all' ? 'border-accent bg-accent text-on-accent' : 'border-line bg-card text-ink-soft'
-          }`}
-        >
-          All ({items.length})
-        </button>
+        <FilterChip selected={statusFilter === 'all'} count={items.length} onClick={() => setStatusFilter('all')}>
+          All
+        </FilterChip>
         {BAG_STATUSES.map((s) => {
           const count = items.filter((i) => i.status === s).length;
           return (
-            <button
+            <FilterChip
               key={s}
-              type="button"
+              selected={statusFilter === s}
+              count={count}
               onClick={() => setStatusFilter(s)}
-              aria-pressed={statusFilter === s}
-              className={`min-h-[44px] shrink-0 rounded-full border px-3 text-label font-semibold ${
-                statusFilter === s ? 'border-accent bg-accent text-on-accent' : 'border-line bg-card text-ink-soft'
-              }`}
             >
-              {BAG_STATUS_META[s].label} ({count})
-            </button>
+              {BAG_STATUS_META[s].label}
+            </FilterChip>
           );
         })}
       </div>
@@ -142,7 +153,7 @@ export function BagPage() {
                   </p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     {member && <MemberChip member={member} />}
-                    <Chip className={BAG_STATUS_META[item.status].chip}>{BAG_STATUS_META[item.status].label}</Chip>
+                    <Chip tone={BAG_STATUS_META[item.status].tone}>{BAG_STATUS_META[item.status].label}</Chip>
                     {item.packed && <Chip tone="success"><Icon name="check" size={12} /> Packed</Chip>}
                     {item.store && <Chip tone="neutral">{item.store}</Chip>}
                     {item.est_price != null && (

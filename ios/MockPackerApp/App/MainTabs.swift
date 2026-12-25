@@ -2,6 +2,7 @@ import MockPackerCollaborationUI
 import MockPackerContracts
 import MockPackerShell
 import MockPackerTripUI
+import MockPackerUIStyle
 import SwiftUI
 
 /// The signed-in app. It owns the tabs and sheets; the feature packages own the screens.
@@ -35,7 +36,7 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var model = model
         TabView(selection: $model.selectedTab) {
-            ForEach(AppTab.allCases, id: \.self) { tab in
+            ForEach(AppTab.visibleTabs, id: \.self) { tab in
                 NavigationStack {
                     screen(for: tab)
                         .navigationTitle(tab.title)
@@ -49,6 +50,7 @@ struct MainTabs: View {
                 .tag(tab)
             }
         }
+        .tint(MPColors.accent)
         .task { await trips.store.loadTrips() }
         .onChange(of: scenePhase) { old, phase in
             if phase == .active, old != .active { Task { await trips.store.loadTrips() } }
@@ -76,10 +78,7 @@ struct MainTabs: View {
         case .trips: TripsListView(store: trips.store, onNavigate: open)
         case .packing: PackingListView(store: trips.store, onNavigate: open)
         case .days:
-            ContentUnavailableView(
-                "Days isn’t ready yet", systemImage: tab.symbol,
-                description: Text("Use the MockPacker website for now.").foregroundColor(.primary.opacity(0.7))
-            )
+            EmptyView()
         case .group: group
         }
     }
@@ -119,7 +118,7 @@ struct MainTabs: View {
         case .home: model.selectedTab = .home
         case .trips: model.selectedTab = .trips
         case .packing: model.selectedTab = .packing
-        case .days, .dayDetail: model.selectedTab = .days
+        case .days, .dayDetail: unavailableScreen = "Days"
         case .group: model.selectedTab = .group
         case .newTrip: sheet = .newTrip
         case .importFromChat: sheet = .importChat
@@ -156,6 +155,10 @@ struct MainTabs: View {
 }
 
 private extension AppTab {
+    /// Days stays in the model for routing, but the tab bar does not advertise
+    /// the unfinished placeholder screen.
+    static var visibleTabs: [AppTab] { [.home, .trips, .packing, .group] }
+
     var title: String {
         switch self {
         case .home: "Home"

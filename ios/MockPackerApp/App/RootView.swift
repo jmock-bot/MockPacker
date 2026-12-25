@@ -1,5 +1,6 @@
 import MockPackerContracts
 import MockPackerShell
+import MockPackerUIStyle
 import SwiftUI
 
 struct RootView: View {
@@ -13,6 +14,7 @@ struct RootView: View {
             case .restoring:
                 ProgressView("Opening MockPacker")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .mpCanvasBackground()
             case .restoreFailed(let message):
                 ContentUnavailableView {
                     Label("Couldn’t open your account", systemImage: "wifi.exclamationmark")
@@ -35,9 +37,12 @@ struct RootView: View {
             if isPreview {
                 Text("Preview build. Not connected to real accounts.")
                     .font(.footnote)
+                    .foregroundStyle(MPColors.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
                     .padding(8)
-                    .background(.bar)
+                    .background(MPColors.surface)
             }
         }
     }
