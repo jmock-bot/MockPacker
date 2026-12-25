@@ -65,6 +65,7 @@ public struct TripsListView: View {
             .padding(.vertical, MPSpacing.md)
         }
         .mpCanvasBackground()
+        .mpClearFloatingTabBar()
         .navigationTitle("Trips")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -116,8 +117,8 @@ public struct TripsListView: View {
         return VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text(activeName.map { "Trips · Active: \($0)" } ?? "Trips")
                 .mpFont(.label)
-                .foregroundStyle(MPColors.inkSoft)
-                .lineLimit(2)
+                .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
 
             HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
                 Text("\(trips.count)")
@@ -150,6 +151,7 @@ public struct TripsListView: View {
                 Text("Or create a trip from a group chat")
                     .mpFont(.body, weight: .semibold)
                     .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Image(systemName: "chevron.right")
@@ -205,7 +207,7 @@ public struct TripsListView: View {
                     Text(trip.name)
                         .mpFont(.body, weight: .bold)
                         .foregroundStyle(MPColors.ink)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     if trip.isDemo {
                         MPChip("Demo", tone: .info)
@@ -215,13 +217,13 @@ public struct TripsListView: View {
                 if !trip.locationLabel.isEmpty {
                     Text(trip.locationLabel)
                         .mpFont(.body)
-                        .foregroundStyle(MPColors.inkFaint)
+                        .foregroundStyle(MPColors.inkSoft)
                 }
 
                 HStack(spacing: MPSpacing.xs) {
                     Text(TripDateFormatting.dateRange(start: trip.startDate, end: trip.endDate))
                         .mpFont(.caption)
-                        .foregroundStyle(MPColors.inkFaint)
+                        .foregroundStyle(MPColors.inkSoft)
 
                     if let daysAway, daysAway >= 0 {
                         Text(daysAway == 0 ? "Today" : "in \(daysAway)d")
@@ -251,8 +253,9 @@ public struct TripsListView: View {
                     Text("Delete")
                         .mpFont(.label)
                         .foregroundStyle(MPColors.danger)
-                        .frame(minHeight: MPSpacing.minTouchTarget)
+                        .frame(minWidth: MPSpacing.minTouchTarget, minHeight: MPSpacing.minTouchTarget)
                         .padding(.horizontal, MPSpacing.sm)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete \(trip.name)")
@@ -282,7 +285,8 @@ public struct TripsListView: View {
 
             Text("Or tap the invitation link your organizer shared to jump straight into the trip.")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkFaint)
+                .foregroundStyle(MPColors.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

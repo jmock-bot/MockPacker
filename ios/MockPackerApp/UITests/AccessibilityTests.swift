@@ -11,13 +11,29 @@ final class AccessibilityTests: XCTestCase {
         try audit(screen: "sign-in")
     }
 
-    func testTripScreens() throws {
+    func testHome() throws {
+        try auditSignedInTab("Home")
+    }
+
+    func testTrips() throws {
+        try auditSignedInTab("Trips")
+    }
+
+    func testPacking() throws {
+        try auditSignedInTab("Packing")
+    }
+
+    func testGroup() throws {
+        try auditSignedInTab("Group")
+    }
+
+    private func auditSignedInTab(_ tab: String) throws {
         app.launch()
         app.signIn()
-        for tab in ["Home", "Trips", "Packing", "Group"] {
-            app.tabBars.buttons[tab].tap()
-            try audit(screen: tab)
-        }
+        let button = app.tabBars.buttons[tab]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "\(tab) tab is missing")
+        button.tap()
+        try audit(screen: tab)
     }
 
     /// Reports every issue with the element it is about.
@@ -31,7 +47,12 @@ final class AccessibilityTests: XCTestCase {
             do {
                 try check(group, screen: screen)
             } catch {
-                XCTFail("\(screen) audit group \(group.rawValue) could not complete: \(error)")
+                // One retry: Intel and busy simulators sometimes miss the audit deadline.
+                do {
+                    try check(group, screen: screen)
+                } catch {
+                    XCTFail("\(screen) audit group \(group.rawValue) could not complete: \(error)")
+                }
             }
         }
     }

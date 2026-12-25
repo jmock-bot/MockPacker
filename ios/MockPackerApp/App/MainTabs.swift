@@ -49,6 +49,7 @@ struct MainTabs: View {
                 .tag(tab)
             }
         }
+        .toolbarBackground(.visible, for: .tabBar)
         .task { await trips.store.loadTrips() }
         .onChange(of: scenePhase) { old, phase in
             if phase == .active, old != .active { Task { await trips.store.loadTrips() } }

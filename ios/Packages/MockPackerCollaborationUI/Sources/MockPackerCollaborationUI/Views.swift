@@ -79,10 +79,13 @@ public struct CollaborationGroupView: View {
                         showsInvite = true
                     } label: {
                         Label("Invite a traveler", systemImage: "person.badge.plus")
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             } header: {
-                Text(tripName).foregroundStyle(.primary)
+                Text(tripName)
+                    .foregroundStyle(Color.primary)
+                    .textCase(nil)
             }
             Section {
                 Button {
@@ -96,15 +99,20 @@ public struct CollaborationGroupView: View {
                     Label("Create from a group chat", systemImage: "text.bubble")
                 }
             } header: {
-                Text("Start something").foregroundStyle(.primary)
+                Text("Start something")
+                    .foregroundStyle(Color.primary)
+                    .textCase(nil)
             }
             Section {
                 Text("Your role: \(myRole.label) — \(myRole.blurb)")
                     .font(.footnote)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
             }
         }
         .tint(colorScheme == .dark ? Color(red: 0.4, green: 0.82, blue: 0.82) : Color(red: 0.035, green: 0.35, blue: 0.35))
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: 72).accessibilityHidden(true)
+        }
         .task { await groupModel.load() }
         .sheet(isPresented: $showsCreate) {
             NavigationStack {

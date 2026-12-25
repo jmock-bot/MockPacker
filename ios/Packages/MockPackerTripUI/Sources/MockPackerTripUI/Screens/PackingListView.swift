@@ -82,11 +82,11 @@ public struct PackingListView: View {
             .padding(.vertical, MPSpacing.md)
         }
         .mpCanvasBackground()
+        .mpClearFloatingTabBar()
         .navigationTitle("Packing")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .searchable(text: $searchText, prompt: "Search packing items")
         .refreshable {
             await store.loadTrips()
         }
@@ -162,6 +162,8 @@ public struct PackingListView: View {
         let filtered = filteredItems(from: allItems)
         let grouped = groupedByCategory(filtered)
 
+        packingSearchField
+
         // Hero + Add Item button.
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .bottom, spacing: MPSpacing.sm) {
@@ -180,11 +182,7 @@ public struct PackingListView: View {
         }
         .padding(.top, MPSpacing.xs)
 
-        MPProgressBar(value: overallPct, label: "Overall packing progress")
-            .frame(minHeight: MPSpacing.minTouchTarget)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Overall packing progress")
-            .accessibilityValue(Text("\(Int(overallPct.rounded())) percent"))
+        MPProgressBar(value: overallPct, tint: MPColors.inkSoft, label: "Overall packing progress")
 
         if !canContribute {
             MPWarningBanner(
@@ -245,7 +243,7 @@ public struct PackingListView: View {
         VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("Packing")
                 .mpFont(.label)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
 
             HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
                 Text("\(packedCount)")
@@ -253,7 +251,8 @@ public struct PackingListView: View {
                     .foregroundStyle(MPColors.ink)
                 Text("of \(total) packed · \(Int(pct.rounded()))%")
                     .mpFont(.body, weight: .semibold, monospacedDigits: true)
-                    .foregroundStyle(MPColors.inkSoft)
+                    .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -348,12 +347,35 @@ public struct PackingListView: View {
             }
             Text("\(previewNames)\(suffix) — don’t pack these until departure day.")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkFaint)
+                .foregroundStyle(MPColors.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MPSpacing.md)
         .background(shape.fill(MPColors.surfaceAlt))
         .overlay(shape.strokeBorder(MPColors.border, lineWidth: 1))
+    }
+
+    private var packingSearchField: some View {
+        let shape = RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
+        return HStack(spacing: MPSpacing.xs) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(MPColors.inkSoft)
+                .accessibilityHidden(true)
+            TextField("Search packing items", text: $searchText)
+                .mpFont(.body)
+                .foregroundStyle(MPColors.ink)
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+                .autocorrectionDisabled()
+        }
+        .padding(.horizontal, MPSpacing.sm)
+        .frame(minHeight: MPSpacing.minTouchTarget)
+        .background(shape.fill(MPColors.surface))
+        .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Search packing items")
     }
 
     private func categoryCard(
@@ -373,7 +395,7 @@ public struct PackingListView: View {
                 Spacer()
                 Text("\(packedInCategory)/\(items.count)")
                     .mpFont(.caption, weight: .semibold, monospacedDigits: true)
-                    .foregroundStyle(MPColors.inkFaint)
+                    .foregroundStyle(MPColors.inkSoft)
             }
             .padding(.horizontal, MPSpacing.md)
             .padding(.vertical, MPSpacing.sm)
@@ -424,14 +446,14 @@ public struct PackingListView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(item.name)
                         .mpFont(.body, weight: .medium)
-                        .strikethrough(item.packed, color: MPColors.inkFaint)
-                        .foregroundStyle(item.packed ? MPColors.inkFaint : MPColors.ink)
+                        .strikethrough(item.packed, color: MPColors.inkSoft)
+                        .foregroundStyle(item.packed ? MPColors.inkSoft : MPColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if item.qty > 1 {
                         Text("×\(item.qty)")
                             .mpFont(.caption, weight: .bold, monospacedDigits: true)
-                            .foregroundStyle(MPColors.inkFaint)
+                            .foregroundStyle(MPColors.inkSoft)
                     }
                 }
 
@@ -469,7 +491,7 @@ public struct PackingListView: View {
                 if let notes = item.notes, !notes.isEmpty {
                     Text(notes)
                         .mpFont(.caption)
-                        .foregroundStyle(MPColors.inkFaint)
+                        .foregroundStyle(MPColors.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -547,7 +569,7 @@ public struct PackingListView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(MPColors.inkFaint)
+                        .foregroundStyle(MPColors.inkSoft)
                         .frame(width: MPSpacing.minTouchTarget, height: MPSpacing.minTouchTarget)
                 }
                 .accessibilityLabel("Actions for \(item.name)")

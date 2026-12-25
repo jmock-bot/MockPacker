@@ -51,7 +51,7 @@ public struct MPChip: View {
             }
             Text(text)
                 .mpFont(.caption, weight: .bold)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(tone.foregroundColor)
         .padding(.horizontal, 10)
@@ -86,7 +86,7 @@ public struct MPFilterChip: View {
             HStack(spacing: 6) {
                 Text(title)
                     .mpFont(.label)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let count {
                     Text("\(count)")
                         .mpFont(.caption, weight: .semibold, monospacedDigits: true)
@@ -162,7 +162,7 @@ public struct MPMemberChip: View {
                 .accessibilityHidden(true)
             Text(name)
                 .mpFont(.caption, weight: .semibold)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(MPColors.ink)
         .padding(.horizontal, 9)

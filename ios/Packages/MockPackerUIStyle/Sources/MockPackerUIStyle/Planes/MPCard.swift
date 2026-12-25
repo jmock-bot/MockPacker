@@ -88,7 +88,8 @@ public struct MPCardButtonStyle: ButtonStyle {
                 .padding(padding)
                 .mpContentSurface(cornerRadius: cornerRadius)
                 .scaleEffect(configuration.isPressed && !reduceMotion ? MPMotion.pressScale : 1.0)
-                .opacity(isEnabled ? (configuration.isPressed ? 0.94 : 1.0) : 0.45)
+                .opacity(configuration.isPressed ? 0.94 : 1.0)
+                .foregroundStyle(isEnabled ? MPColors.ink : MPColors.inkSoft)
                 .animation(MPMotion.pressAnimation(reduceMotion: reduceMotion), value: configuration.isPressed)
         }
     }
