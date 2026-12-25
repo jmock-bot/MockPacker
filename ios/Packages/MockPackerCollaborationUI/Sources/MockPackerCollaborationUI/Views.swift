@@ -113,7 +113,7 @@ public struct CollaborationGroupView: View {
 
                 Text("Your role: \(myRole.label) — \(myRole.blurb)")
                     .mpFont(.caption)
-                    .foregroundStyle(MPColors.inkSoft)
+                    .foregroundStyle(MPColors.ink)
             }
             .padding(.horizontal, MPSpacing.gutter)
             .padding(.vertical, MPSpacing.md)
@@ -390,6 +390,7 @@ public struct RedeemInviteView: View {
                     Button(model.isWorking ? "Joining…" : "Join trip") {
                         Task { await model.redeem() }
                     }
+                    .accessibilityIdentifier("invite.redeem")
                     .disabled(model.isWorking
                         || model.codeText.trimmingCharacters(in: .whitespaces).isEmpty)
                 }

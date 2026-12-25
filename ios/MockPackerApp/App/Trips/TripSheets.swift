@@ -80,8 +80,8 @@ struct JoinTripSheet: View {
                 .toolbar {
                     ToolbarItem(placement: isJoined ? .confirmationAction : .cancellationAction) {
                         Button(isJoined ? "Open trip" : "Not now") { dismiss() }
+                            .accessibilityIdentifier(isJoined ? "invite.open" : "invite.cancel")
                             .disabled(model.isWorking)
-                            .accessibilityIdentifier(isJoined ? "Open trip" : "Not now")
                     }
                 }
         }

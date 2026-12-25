@@ -182,7 +182,7 @@ public final class TripUIStore {
                 guard request == detailRequest else { return }
             } while editsBefore != savedEdits
             for index in snapshot.items.indices {
-                if let checkmark = unconfirmed[snapshot.items[index].id] {
+                if let checkmark = unconfirmed[snapshot.items[index].id], checkmark.tripId == tripId {
                     snapshot.items[index].packed = checkmark.packed
                 }
             }
@@ -214,8 +214,15 @@ public final class TripUIStore {
     public func deleteTrip(id: String) async {
         do {
             try await provider.deleteTrip(tripId: id)
+            for (itemId, checkmark) in unconfirmed where checkmark.tripId == id {
+                unconfirmed[itemId] = nil
+                itemSyncStates[itemId] = nil
+            }
+            updateSyncState()
             if activeTripId == id {
                 activeTripId = nil
+                detailRequest += 1
+                detailPhase = .loaded(nil)
             }
             await loadTrips()
         } catch {
@@ -326,7 +333,9 @@ public final class TripUIStore {
             return { [unconfirmed] items in
                 guard let index = items.firstIndex(where: { $0.id == itemId }) else { return }
                 items[index] = updated
-                if let checkmark = unconfirmed[itemId] { items[index].packed = checkmark.packed }
+                if let checkmark = unconfirmed[itemId], checkmark.tripId == tripId {
+                    items[index].packed = checkmark.packed
+                }
             }
         }
     }
@@ -357,9 +366,11 @@ public final class TripUIStore {
     public func deleteItem(itemId: String) async {
         let message = await saveEdit { tripId in
             try await provider.deletePackingItem(tripId: tripId, itemId: itemId)
-            unconfirmed[itemId] = nil
-            itemSyncStates[itemId] = nil
-            updateSyncState()
+            if unconfirmed[itemId]?.tripId == tripId {
+                unconfirmed[itemId] = nil
+                itemSyncStates[itemId] = nil
+                updateSyncState()
+            }
             return { $0.removeAll { $0.id == itemId } }
         }
         if let message { bannerMessage = (message, .danger) }
