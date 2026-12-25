@@ -121,6 +121,7 @@ export function ProfilePage() {
       <Card className="flex flex-col gap-3">
         <SectionTitle>Appearance</SectionTitle>
         <SegmentedControl
+          kind="radio"
           label="Theme"
           value={theme}
           onChange={setTheme}

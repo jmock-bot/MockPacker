@@ -118,6 +118,7 @@ export function PackingPage() {
           ))}
         </Select>
         <SegmentedControl
+          kind="pressed"
           label="Filter by status"
           value={statusFilter}
           onChange={setStatusFilter}
@@ -127,7 +128,7 @@ export function PackingPage() {
             { value: 'packed', label: 'Packed' },
             { value: 'toBuy', label: 'To buy' },
           ]}
-          className="min-w-[16rem] flex-1"
+          className="w-full min-w-0 sm:w-auto sm:flex-1"
         />
       </div>
 
