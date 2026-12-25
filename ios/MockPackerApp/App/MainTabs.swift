@@ -47,6 +47,7 @@ struct MainTabs: View {
             }
             .tabItem { Label(AppTab.home.title, systemImage: AppTab.home.symbol) }
             .tag(AppTab.home)
+            .id(AppTab.home)
 
             NavigationStack {
                 TripsListView(store: trips.store, onNavigate: open)
@@ -56,6 +57,7 @@ struct MainTabs: View {
             }
             .tabItem { Label(AppTab.trips.title, systemImage: AppTab.trips.symbol) }
             .tag(AppTab.trips)
+            .id(AppTab.trips)
 
             NavigationStack {
                 PackingListView(store: trips.store, onNavigate: open)
@@ -65,6 +67,7 @@ struct MainTabs: View {
             }
             .tabItem { Label(AppTab.packing.title, systemImage: AppTab.packing.symbol) }
             .tag(AppTab.packing)
+            .id(AppTab.packing)
 
             NavigationStack {
                 ContentUnavailableView(
@@ -77,6 +80,7 @@ struct MainTabs: View {
             }
             .tabItem { Label(AppTab.days.title, systemImage: AppTab.days.symbol) }
             .tag(AppTab.days)
+            .id(AppTab.days)
 
             NavigationStack {
                 group
@@ -86,6 +90,7 @@ struct MainTabs: View {
             }
             .tabItem { Label(AppTab.group.title, systemImage: AppTab.group.symbol) }
             .tag(AppTab.group)
+            .id(AppTab.group)
         }
         .toolbarBackground(.visible, for: .tabBar)
         .task { await trips.store.loadTrips() }

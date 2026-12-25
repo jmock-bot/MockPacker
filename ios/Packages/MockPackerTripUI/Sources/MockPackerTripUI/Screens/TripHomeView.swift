@@ -127,6 +127,8 @@ public struct TripHomeView: View {
         if !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: MPSpacing.xs) {
                 MPSectionHeader("Today’s recommended actions")
+                    .padding(.vertical, MPSpacing.xs)
+                    .background(MPColors.canvasBase)
                 ForEach(suggestions.prefix(4)) { suggestion in
                     Button {
                         onNavigate(suggestion.destination)
@@ -379,6 +381,7 @@ public struct TripHomeView: View {
             }
         }
         .buttonStyle(MPCardButtonStyle())
+        .background(MPColors.surface)
     }
 
     private func chatImportBannerContent(stackedAction: Bool) -> some View {

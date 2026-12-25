@@ -527,6 +527,7 @@ public struct PackingListView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 10)
+            .background(MPColors.surface)
 
             // Accessible native Menu for Edit, Quantity, Status, Duplicate, Delete.
             if canContribute {

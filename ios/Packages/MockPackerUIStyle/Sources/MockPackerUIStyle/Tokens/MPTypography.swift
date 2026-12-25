@@ -34,13 +34,16 @@ public struct MPFontModifier: ViewModifier {
     public func body(content: Content) -> some View {
         content
             .font(resolvedFont())
-            .fontWeight(weightOverride ?? defaultWeight)
             .modifier(MPMonospacedDigitsModifier(enabled: monospacedDigits))
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private func resolvedFont() -> Font {
-        // Use the plain text style so Dynamic Type keeps scaling.
+        // Keep the semantic text style so Dynamic Type continues to scale.
+        .system(textStyle, design: .default, weight: weightOverride ?? defaultWeight)
+    }
+
+    private var textStyle: Font.TextStyle {
         switch style {
         case .display: return .largeTitle
         case .body: return .body

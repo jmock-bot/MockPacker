@@ -40,7 +40,7 @@ final class AccessibilityTests: XCTestCase {
             "Group": "Start something",
         ]
         if let landmark = landmarks[tab] {
-            let label = app.staticTexts[landmark]
+            let label = landmarkElement(landmark)
             XCTAssertTrue(
                 label.waitForExistence(timeout: 10),
                 "\(tab) did not show “\(landmark)”"
@@ -59,6 +59,12 @@ final class AccessibilityTests: XCTestCase {
         try audit(screen: tab)
     }
 
+    private func landmarkElement(_ landmark: String) -> XCUIElement {
+        let text = app.staticTexts[landmark]
+        if text.waitForExistence(timeout: 10) { return text }
+        return app.buttons[landmark]
+    }
+
     /// Reports every issue with the element it is about.
     private func audit(screen: String) throws {
         let individual: [XCUIAccessibilityAuditType] = [
@@ -67,16 +73,27 @@ final class AccessibilityTests: XCTestCase {
         let remaining = individual.reduce(XCUIAccessibilityAuditType.all) { $0.subtracting($1) }
         let groups = individual + (remaining.isEmpty ? [] : [remaining])
         for group in groups {
+            reselectTabIfNeeded(screen)
             do {
                 try check(group, screen: screen)
             } catch {
                 // One retry: Intel and busy simulators sometimes miss the audit deadline.
                 do {
+                    reselectTabIfNeeded(screen)
                     try check(group, screen: screen)
                 } catch {
                     XCTFail("\(screen) audit group \(group.rawValue) could not complete: \(error)")
                 }
             }
+        }
+    }
+
+    /// The Dynamic Type audit can rebuild TabView and leave Home on screen.
+    private func reselectTabIfNeeded(_ screen: String) {
+        guard ["Home", "Trips", "Packing", "Group"].contains(screen) else { return }
+        let button = app.tabBars.buttons[screen]
+        if button.waitForExistence(timeout: 2) {
+            button.tap()
         }
     }
 
