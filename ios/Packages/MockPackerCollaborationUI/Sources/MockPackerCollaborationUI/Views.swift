@@ -36,6 +36,7 @@ public struct CollaborationGroupView: View {
     private let tripName: String
     private let myRole: TripRole
     private let currentUserID: String?
+    @Environment(\.colorScheme) private var colorScheme
     @State private var groupModel: GroupModel
     @State private var showsCreate = false
     @State private var showsImport = false
@@ -56,7 +57,7 @@ public struct CollaborationGroupView: View {
 
     public var body: some View {
         List {
-            Section(tripName) {
+            Section {
                 NavigationLink {
                     MembersView(model: groupModel, services: services, tripID: tripID)
                 } label: {
@@ -80,8 +81,10 @@ public struct CollaborationGroupView: View {
                         Label("Invite a traveler", systemImage: "person.badge.plus")
                     }
                 }
+            } header: {
+                Text(tripName).foregroundStyle(.primary)
             }
-            Section("Start something") {
+            Section {
                 Button {
                     showsCreate = true
                 } label: {
@@ -92,14 +95,16 @@ public struct CollaborationGroupView: View {
                 } label: {
                     Label("Create from a group chat", systemImage: "text.bubble")
                 }
+            } header: {
+                Text("Start something").foregroundStyle(.primary)
             }
             Section {
                 Text("Your role: \(myRole.label) — \(myRole.blurb)")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
             }
         }
-        .tint(Style.accent)
+        .tint(colorScheme == .dark ? Color(red: 0.4, green: 0.82, blue: 0.82) : Color(red: 0.035, green: 0.35, blue: 0.35))
         .task { await groupModel.load() }
         .sheet(isPresented: $showsCreate) {
             NavigationStack {
@@ -349,6 +354,7 @@ public struct RedeemInviteView: View {
                     Button(model.isWorking ? "Joining…" : "Join trip") {
                         Task { await model.redeem() }
                     }
+                    .accessibilityIdentifier("invite.redeem")
                     .disabled(model.isWorking
                         || model.codeText.trimmingCharacters(in: .whitespaces).isEmpty)
                 }

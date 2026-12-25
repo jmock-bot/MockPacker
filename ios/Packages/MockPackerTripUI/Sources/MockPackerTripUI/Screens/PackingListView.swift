@@ -181,6 +181,10 @@ public struct PackingListView: View {
         .padding(.top, MPSpacing.xs)
 
         MPProgressBar(value: overallPct, label: "Overall packing progress")
+            .frame(minHeight: MPSpacing.minTouchTarget)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Overall packing progress")
+            .accessibilityValue(Text("\(Int(overallPct.rounded())) percent"))
 
         if !canContribute {
             MPWarningBanner(

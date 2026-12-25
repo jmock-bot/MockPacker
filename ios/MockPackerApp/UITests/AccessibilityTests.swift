@@ -1,7 +1,6 @@
 import XCTest
 
-/// Apple's accessibility audit of every screen. It times out on GitHub's Intel Macs, so
-/// CI runs this class in its own job on Apple silicon.
+/// Run every audit category, with a separate XCTest time budget for costly checks.
 @MainActor
 final class AccessibilityTests: XCTestCase {
     private let app = XCUIApplication()
@@ -23,7 +22,22 @@ final class AccessibilityTests: XCTestCase {
 
     /// Reports every issue with the element it is about.
     private func audit(screen: String) throws {
-        try app.performAccessibilityAudit { issue in
+        let individual: [XCUIAccessibilityAuditType] = [
+            .contrast, .dynamicType, .textClipped, .hitRegion, .elementDetection
+        ]
+        let remaining = individual.reduce(XCUIAccessibilityAuditType.all) { $0.subtracting($1) }
+        let groups = individual + (remaining.isEmpty ? [] : [remaining])
+        for group in groups {
+            do {
+                try check(group, screen: screen)
+            } catch {
+                XCTFail("\(screen) audit group \(group.rawValue) could not complete: \(error)")
+            }
+        }
+    }
+
+    private func check(_ group: XCUIAccessibilityAuditType, screen: String) throws {
+        try app.performAccessibilityAudit(for: group) { issue in
             let element = issue.element.map { "\($0.elementType.rawValue) \"\($0.label)\"" } ?? "no element"
             XCTFail("\(screen): \(issue.compactDescription) [\(element)] \(issue.detailedDescription)")
             return true

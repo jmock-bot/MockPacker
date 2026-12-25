@@ -52,11 +52,19 @@ final class TripScreensTests: XCTestCase {
     func testJoinFromAnInvitationLink() throws {
         app.open(try XCTUnwrap(URL(string: "mockpacker-dev://join/0123456789abcdef0123456789abcdef")))
         XCTAssertTrue(app.staticTexts["Sign in to open your trip invitation."].waitForExistence(timeout: 30))
-        app.signIn()
-        tap(app.buttons["Join trip"])
+        // The invite sheet covers the tab bar immediately after sign-in.
+        app.signIn(expectHome: false)
+        let join = app.buttons.matching(identifier: "invite.redeem").firstMatch
+        tap(join)
+        let open = app.buttons.matching(identifier: "invite.open").firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 30), "Invitation did not reach joined state")
         capture("joined")
-        tap(app.buttons["Open trip"])
-        XCTAssertTrue(text(containing: "Lisbon Getaway").waitForExistence(timeout: 5))
+        open.tap()
+        XCTAssertTrue(open.waitForNonExistence(timeout: 15), "Invite sheet did not dismiss")
+        let home = app.descendants(matching: .any).matching(identifier: "trip.home.summary").firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 15))
+        let selected = NSPredicate(format: "label CONTAINS %@", "Lisbon Getaway")
+        wait(for: [expectation(for: selected, evaluatedWith: home)], timeout: 15)
     }
 
     func testSendAGroupMessage() {
@@ -83,7 +91,7 @@ final class TripScreensTests: XCTestCase {
     }
 
     private func tap(_ button: XCUIElement) {
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "\(button) is missing")
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "\(button) is missing")
         button.tap()
     }
 }

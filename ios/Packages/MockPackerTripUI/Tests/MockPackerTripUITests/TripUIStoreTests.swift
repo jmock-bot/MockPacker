@@ -144,6 +144,59 @@ struct TripUIStoreTests {
         let trip = TripSummary(id: "a", name: "A", city: "", startDate: "2027-01-01", endDate: "2027-01-02")
         #expect(!TripDetailSnapshot(trip: trip).currentUserRole.canContribute)
     }
+
+    @Test func aDeletedTripDropsItsUnsentEditsEvenIfReloadFails() async {
+        await store.loadTrips()
+        await provider.fail("pack a1")
+        await store.togglePacked(itemId: "a1")
+        #expect(store.itemSyncStates["a1"] != nil)
+
+        await provider.fail("trips")
+        await store.deleteTrip(id: "a")
+
+        #expect(store.activeTripId == nil)
+        #expect(store.activeSnapshot == nil)
+        #expect(store.itemSyncStates["a1"] == nil)
+        #expect(store.syncState == .synced)
+    }
+
+    @Test func anInFlightFetchForADeletedTripDoesNotResurrectIt() async {
+        await store.loadTrips()
+        await provider.hold("detail a")
+        let slowRefresh = await start("detail a") { await $0.loadTripDetail(tripId: "a") }
+
+        await provider.fail("trips")
+        await store.deleteTrip(id: "a")
+        await provider.release("detail a")
+        await slowRefresh.value
+
+        #expect(store.activeTripId == nil)
+        #expect(store.activeSnapshot == nil)
+    }
+
+    @Test func safeWebURLValidationAllowsOnlyHttpAndHttps() {
+        #expect(
+            TripDateFormatting.validatedWebURL("https://example.com/item?id=1")
+                == "https://example.com/item?id=1"
+        )
+        #expect(
+            TripDateFormatting.validatedWebURL("http://shop.example.org/shirt")
+                == "http://shop.example.org/shirt"
+        )
+        #expect(TripDateFormatting.validatedWebURL("javascript:alert(1)") == nil)
+        #expect(TripDateFormatting.validatedWebURL("ftp://example.com/file") == nil)
+        #expect(TripDateFormatting.validatedWebURL("https://") == nil)
+        #expect(TripDateFormatting.validatedWebURL("   ") == nil)
+    }
+
+    @Test func tripDateFormattingBuildsInclusiveLocalDayRanges() {
+        #expect(
+            TripDateFormatting.eachDay(from: "2027-08-01", to: "2027-08-03")
+                == ["2027-08-01", "2027-08-02", "2027-08-03"]
+        )
+        #expect(TripDateFormatting.eachDay(from: "2027-08-05", to: "2027-08-03").isEmpty)
+        #expect(TripDateFormatting.eachDay(from: "not-a-date", to: "2027-08-03").isEmpty)
+    }
 }
 
 /// Two trips, "a" and "b", with one item each. A held call waits until it is released.
@@ -190,7 +243,10 @@ private actor SteppedProvider: TripDataProviding {
         TripSummary(id: id, name: id, city: "", startDate: "2027-01-01", endDate: "2027-01-02")
     }
 
-    func fetchTrips() -> [TripSummary] { tripIds.map(summary) }
+    func fetchTrips() async throws -> [TripSummary] {
+        try await step("trips")
+        return tripIds.map(summary)
+    }
 
     func fetchTripDetail(tripId: String) async throws -> TripDetailSnapshot {
         let snapshot = TripDetailSnapshot(trip: summary(tripId), currentUserRole: role, items: items[tripId] ?? [])
@@ -214,9 +270,14 @@ private actor SteppedProvider: TripDataProviding {
 
     func deletePackingItem(tripId: String, itemId: String) { items[tripId]?.removeAll { $0.id == itemId } }
 
+    func deleteTrip(tripId: String) async throws {
+        try await step("delete \(tripId)")
+        tripIds.removeAll { $0 == tripId }
+        items.removeValue(forKey: tripId)
+    }
+
     // Not used by these tests.
     func seedDemoTrip() throws -> TripSummary { throw ServerError() }
-    func deleteTrip(tripId: String) throws { throw ServerError() }
     func redeemInvite(code: String) throws -> TripSummary { throw ServerError() }
     func updatePackingItem(tripId: String, itemId: String, draft: PackingItemDraft) throws -> PackingItemModel { throw ServerError() }
     func duplicatePackingItem(tripId: String, itemId: String) throws -> PackingItemModel { throw ServerError() }
