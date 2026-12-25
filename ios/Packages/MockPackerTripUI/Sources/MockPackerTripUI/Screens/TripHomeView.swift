@@ -377,8 +377,12 @@ public struct TripHomeView: View {
         let action = Text("Try it")
             .mpFont(.label, weight: .semibold)
             .foregroundStyle(MPColors.onAccent)
+            .multilineTextAlignment(.center)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
+            .frame(minWidth: MPSpacing.minTouchTarget, minHeight: MPSpacing.minTouchTarget)
             .background(
                 RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
                     .fill(MPColors.accent)

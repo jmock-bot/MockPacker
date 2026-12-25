@@ -55,7 +55,7 @@ public struct MPChip: View {
         }
         .foregroundStyle(tone.foregroundColor)
         .padding(.horizontal, 10)
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
         .background(Capsule().fill(tone.backgroundColor))
     }
 }
@@ -167,7 +167,7 @@ public struct MPMemberChip: View {
         }
         .foregroundStyle(MPColors.ink)
         .padding(.horizontal, 9)
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
         .background(Capsule().fill(MPColors.surfaceAlt))
     }
 }

@@ -2,6 +2,7 @@ import MockPackerCollaborationUI
 import MockPackerContracts
 import MockPackerShell
 import MockPackerTripUI
+import MockPackerUIStyle
 import SwiftUI
 
 /// The signed-in app. It owns the tabs and sheets; the feature packages own the screens.
@@ -45,7 +46,7 @@ struct MainTabs: View {
                             }
                         }
                         .toolbarBackground(.visible, for: .navigationBar)
-                        .toolbarBackground(Color(red: 0.97, green: 0.95, blue: 0.91), for: .navigationBar)
+                        .toolbarBackground(MPColors.canvasBase, for: .navigationBar)
                 }
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }
                 .tag(tab)

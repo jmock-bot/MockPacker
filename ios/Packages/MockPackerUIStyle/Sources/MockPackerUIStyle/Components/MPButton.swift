@@ -100,7 +100,7 @@ public struct MPButtonStyle: ButtonStyle {
 
                 if isSuccess {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.body.weight(.bold))
                         .accessibilityLabel("Done")
                 } else if isLoading {
                     ProgressView()
