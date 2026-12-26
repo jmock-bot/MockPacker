@@ -10,7 +10,7 @@ struct MockPackerApp: App {
         WindowGroup {
             switch startup {
             case .success(let composition):
-                RootView(backend: composition.backend, isPreview: composition.isPreview)
+                RootView(backend: composition.backend, notice: composition.notice)
                     .environment(composition.model)
                     .task { await composition.model.restoreSession() }
                     .onOpenURL { url in Task { await composition.model.open(url) } }

@@ -102,6 +102,7 @@ Tailwind CSS. The table describes the web app, not the iOS preview.
    5. [`supabase/migrations/005_security_hardening.sql`](supabase/migrations/005_security_hardening.sql) — ownership and role protection, invite expiry, upload limits
    6. [`supabase/migrations/006_membership_chat_realtime.sql`](supabase/migrations/006_membership_chat_realtime.sql) — private invite codes, membership and chat rules, live sync
    7. [`supabase/migrations/007_link_checks.sql`](supabase/migrations/007_link_checks.sql) — product and tracking links must be web addresses
+   8. [`supabase/migrations/008_create_trip.sql`](supabase/migrations/008_create_trip.sql) — creates a trip in one step, for the iOS app only; the website does not need it
 
    **Updating an existing project:** deploy the web app first, then run
    whichever of 005, 006 and 007 you haven't run yet, in order. All three keep

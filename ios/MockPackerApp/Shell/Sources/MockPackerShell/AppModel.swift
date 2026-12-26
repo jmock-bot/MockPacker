@@ -30,13 +30,17 @@ public final class AppModel {
     /// Kept while someone signs in, so that opening an invitation first still works.
     public private(set) var pendingInvite: InviteCode?
 
+    /// The "Continue with" buttons to offer. Only list what the server has set up.
+    public let identityProviders: [IdentityProvider]
+
     private let auth: any AuthClient
     private let urlScheme: String
     /// An email link that arrived before the saved session was checked.
     private var waitingLink: URL?
 
-    public init(auth: any AuthClient, urlScheme: String) {
+    public init(auth: any AuthClient, urlScheme: String, identityProviders: [IdentityProvider] = IdentityProvider.allCases) {
         self.auth = auth
+        self.identityProviders = identityProviders
         self.urlScheme = urlScheme
     }
 

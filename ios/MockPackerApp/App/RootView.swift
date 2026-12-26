@@ -6,7 +6,8 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     let backend: (SignedInUser) -> TripBackend
-    let isPreview: Bool
+    /// Says which test setup this build uses.
+    let notice: String
 
     var body: some View {
         Group {
@@ -34,16 +35,14 @@ struct RootView: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if isPreview {
-                Text("Preview build. Not connected to real accounts.")
-                    .font(.footnote)
-                    .foregroundStyle(MPColors.ink)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                    .padding(8)
-                    .background(MPColors.surface)
-            }
+            Text(notice)
+                .font(.footnote)
+                .foregroundStyle(MPColors.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .padding(8)
+                .background(MPColors.surface)
         }
     }
 }

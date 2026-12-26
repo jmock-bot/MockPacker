@@ -45,7 +45,7 @@ struct SignInView: View {
                     MessageRow()
                 }
                 Section {
-                    ForEach(IdentityProvider.allCases, id: \.self) { provider in
+                    ForEach(model.identityProviders, id: \.self) { provider in
                         Button("Continue with \(provider.rawValue.capitalized)") {
                             Task { await model.signIn(with: provider) }
                         }

@@ -1,0 +1,41 @@
+# Settings for a throwaway Supabase on your own computer (`npx supabase start`).
+# The live project's settings are managed in the Supabase dashboard. Never run
+# `supabase link`, `supabase config push` or `supabase db push` from here.
+project_id = "mockpacker-local"
+
+[api]
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[studio]
+port = 54323
+
+# Catches every email the server would send: http://127.0.0.1:54324
+[local_smtp]
+enabled = true
+port = 54324
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["mockpacker-dev://auth/callback", "mockpacker-dev://auth/reset"]
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+# New accounts work right away. Set to true to try the confirmation email.
+enable_confirmations = false
+max_frequency = "1s"
+
+[analytics]
+enabled = false
+
+[edge_runtime]
+enabled = false
