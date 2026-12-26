@@ -80,13 +80,14 @@ public struct PackingListView: View {
             }
             .padding(.horizontal, MPSpacing.gutter)
             .padding(.vertical, MPSpacing.md)
+            .mpTabBarScrollClearance()
         }
+        .mpClearFloatingTabBar()
         .mpCanvasBackground()
         .navigationTitle("Packing")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .searchable(text: $searchText, prompt: "Search packing items")
         .refreshable {
             await store.loadTrips()
         }
@@ -162,6 +163,8 @@ public struct PackingListView: View {
         let filtered = filteredItems(from: allItems)
         let grouped = groupedByCategory(filtered)
 
+        packingSearchField
+
         // Hero + Add Item button.
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .bottom, spacing: MPSpacing.sm) {
@@ -180,11 +183,7 @@ public struct PackingListView: View {
         }
         .padding(.top, MPSpacing.xs)
 
-        MPProgressBar(value: overallPct, label: "Overall packing progress")
-            .frame(minHeight: MPSpacing.minTouchTarget)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Overall packing progress")
-            .accessibilityValue(Text("\(Int(overallPct.rounded())) percent"))
+        MPProgressBar(value: overallPct, tint: MPColors.inkSoft, label: "Overall packing progress")
 
         if !canContribute {
             MPWarningBanner(
@@ -245,18 +244,36 @@ public struct PackingListView: View {
         VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("Packing")
                 .mpFont(.label)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
 
-            HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
-                Text("\(packedCount)")
-                    .mpFont(.display, monospacedDigits: true)
-                    .foregroundStyle(MPColors.ink)
-                Text("of \(total) packed · \(Int(pct.rounded()))%")
-                    .mpFont(.body, weight: .semibold, monospacedDigits: true)
-                    .foregroundStyle(MPColors.inkSoft)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
+                    packingCountNumeral(packedCount)
+                    packingCountCaption(total: total, pct: pct)
+                }
+                VStack(alignment: .leading, spacing: MPSpacing.xxs) {
+                    packingCountNumeral(packedCount)
+                    packingCountCaption(total: total, pct: pct)
+                }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func packingCountNumeral(_ packedCount: Int) -> some View {
+        Text("\(packedCount)")
+            .mpFont(.display, monospacedDigits: true)
+            .foregroundStyle(MPColors.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func packingCountCaption(total: Int, pct: Double) -> some View {
+        Text("of \(total) packed · \(Int(pct.rounded()))%")
+            .mpFont(.body, weight: .semibold, monospacedDigits: true)
+            .foregroundStyle(MPColors.ink)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var addItemButton: some View {
@@ -271,37 +288,34 @@ public struct PackingListView: View {
             uniqueKeysWithValues: snapshot.readiness.perTraveler.map { ($0.member.id, $0) }
         )
 
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MPSpacing.xs) {
-                MPFilterChip(
-                    "All travelers",
-                    count: snapshot.items.count,
-                    isSelected: memberFilter == .all
-                ) {
-                    memberFilter = .all
-                }
+        return MPWrapLayout(spacing: MPSpacing.xs) {
+            MPFilterChip(
+                "All travelers",
+                count: snapshot.items.count,
+                isSelected: memberFilter == .all
+            ) {
+                memberFilter = .all
+            }
 
-                MPFilterChip(
-                    "Shared",
-                    count: sharedCount,
-                    isSelected: memberFilter == .shared
-                ) {
-                    memberFilter = .shared
-                }
+            MPFilterChip(
+                "Shared",
+                count: sharedCount,
+                isSelected: memberFilter == .shared
+            ) {
+                memberFilter = .shared
+            }
 
-                ForEach(snapshot.members.filter { $0.role != .viewer }) { member in
-                    let progress = progressByMember[member.id]
-                    let label = progress.map { "\(member.name) \($0.percent)%" } ?? member.name
-                    MPFilterChip(
-                        label,
-                        count: progress?.total,
-                        isSelected: memberFilter == .member(member.id)
-                    ) {
-                        memberFilter = .member(member.id)
-                    }
+            ForEach(snapshot.members.filter { $0.role != .viewer }) { member in
+                let progress = progressByMember[member.id]
+                let label = progress.map { "\(member.name) \($0.percent)%" } ?? member.name
+                MPFilterChip(
+                    label,
+                    count: progress?.total,
+                    isSelected: memberFilter == .member(member.id)
+                ) {
+                    memberFilter = .member(member.id)
                 }
             }
-            .padding(.vertical, 2)
         }
         .accessibilityLabel("Filter by traveler")
     }
@@ -314,19 +328,16 @@ public struct PackingListView: View {
             .toBuy: allItems.filter { $0.status.isStillToBuy }.count,
         ]
 
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MPSpacing.xs) {
-                ForEach(PackingStatusFilter.allCases) { status in
-                    MPFilterChip(
-                        status.title,
-                        count: counts[status],
-                        isSelected: statusFilter == status
-                    ) {
-                        statusFilter = status
-                    }
+        return MPWrapLayout(spacing: MPSpacing.xs) {
+            ForEach(PackingStatusFilter.allCases) { status in
+                MPFilterChip(
+                    status.title,
+                    count: counts[status],
+                    isSelected: statusFilter == status
+                ) {
+                    statusFilter = status
                 }
             }
-            .padding(.vertical, 2)
         }
         .accessibilityLabel("Filter by status")
     }
@@ -348,12 +359,38 @@ public struct PackingListView: View {
             }
             Text("\(previewNames)\(suffix) — don’t pack these until departure day.")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkFaint)
+                .foregroundStyle(MPColors.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MPSpacing.md)
         .background(shape.fill(MPColors.surfaceAlt))
         .overlay(shape.strokeBorder(MPColors.border, lineWidth: 1))
+    }
+
+    private var packingSearchField: some View {
+        let shape = RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
+        return HStack(spacing: MPSpacing.xs) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(MPColors.inkSoft)
+                .accessibilityHidden(true)
+            TextField("Search packing items", text: $searchText, axis: .vertical)
+                .font(.body)
+                .foregroundStyle(MPColors.ink)
+                .lineLimit(1...4)
+                .fixedSize(horizontal: false, vertical: true)
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+                .autocorrectionDisabled()
+        }
+        .padding(.horizontal, MPSpacing.sm)
+        .padding(.vertical, MPSpacing.sm)
+        .frame(minHeight: MPSpacing.minTouchTarget)
+        .background(shape.fill(MPColors.surface))
+        .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Search packing items")
     }
 
     private func categoryCard(
@@ -369,11 +406,12 @@ public struct PackingListView: View {
                 Text(category)
                     .mpFont(.body, weight: .bold)
                     .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(packedInCategory)/\(items.count)")
                     .mpFont(.caption, weight: .semibold, monospacedDigits: true)
-                    .foregroundStyle(MPColors.inkFaint)
+                    .foregroundStyle(MPColors.ink)
             }
             .padding(.horizontal, MPSpacing.md)
             .padding(.vertical, MPSpacing.sm)
@@ -424,14 +462,15 @@ public struct PackingListView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(item.name)
                         .mpFont(.body, weight: .medium)
-                        .strikethrough(item.packed, color: MPColors.inkFaint)
-                        .foregroundStyle(item.packed ? MPColors.inkFaint : MPColors.ink)
+                        .strikethrough(item.packed, color: MPColors.inkSoft)
+                        .foregroundStyle(item.packed ? MPColors.inkSoft : MPColors.ink)
+                        .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if item.qty > 1 {
                         Text("×\(item.qty)")
                             .mpFont(.caption, weight: .bold, monospacedDigits: true)
-                            .foregroundStyle(MPColors.inkFaint)
+                            .foregroundStyle(MPColors.inkSoft)
                     }
                 }
 
@@ -469,7 +508,7 @@ public struct PackingListView: View {
                 if let notes = item.notes, !notes.isEmpty {
                     Text(notes)
                         .mpFont(.caption)
-                        .foregroundStyle(MPColors.inkFaint)
+                        .foregroundStyle(MPColors.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -547,7 +586,7 @@ public struct PackingListView: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(MPColors.inkFaint)
+                        .foregroundStyle(MPColors.inkSoft)
                         .frame(width: MPSpacing.minTouchTarget, height: MPSpacing.minTouchTarget)
                 }
                 .accessibilityLabel("Actions for \(item.name)")

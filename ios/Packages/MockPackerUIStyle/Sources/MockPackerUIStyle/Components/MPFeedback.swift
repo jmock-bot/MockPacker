@@ -183,6 +183,7 @@ public struct MPSectionHeader: View {
             Text(title)
                 .mpFont(.body, weight: .semibold)
                 .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: MPSpacing.xs)

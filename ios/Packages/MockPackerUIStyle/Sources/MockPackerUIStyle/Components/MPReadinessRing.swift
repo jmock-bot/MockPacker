@@ -12,11 +12,16 @@ public struct MPReadinessRing: View {
     private let lineWidth: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var scaledRingSize: CGFloat = 96
 
     public init(value: Double, size: CGFloat = 96, lineWidth: CGFloat = 8) {
         self.value = value
         self.size = size
         self.lineWidth = lineWidth
+    }
+
+    private var drawnSize: CGFloat {
+        min(max(scaledRingSize * (size / 96), size), 168)
     }
 
     private var clamped: Double {
@@ -33,6 +38,7 @@ public struct MPReadinessRing: View {
         ZStack {
             Circle()
                 .stroke(MPColors.border, lineWidth: lineWidth)
+                .accessibilityHidden(true)
 
             Circle()
                 .trim(from: 0, to: clamped / 100)
@@ -42,15 +48,16 @@ public struct MPReadinessRing: View {
                 )
                 .rotationEffect(.degrees(-90))
                 .animation(MPMotion.revealAnimation(reduceMotion: reduceMotion), value: clamped)
+                .accessibilityHidden(true)
 
             Text("\(Int(clamped.rounded()))%")
                 .mpFont(.body, weight: .bold, monospacedDigits: true)
                 .foregroundStyle(toneColor)
-                .minimumScaleFactor(0.75)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
         }
-        .frame(width: size, height: size)
-        .accessibilityElement(children: .ignore)
+        .frame(width: drawnSize, height: drawnSize)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
         .accessibilityLabel("Trip readiness")
         .accessibilityValue("\(Int(clamped.rounded())) percent")
     }
@@ -84,13 +91,16 @@ public struct MPProgressBar: View {
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(MPColors.border)
+                    .frame(height: 10)
                 Capsule()
                     .fill(tint)
-                    .frame(width: width)
+                    .frame(width: width, height: 10)
                     .animation(MPMotion.revealAnimation(reduceMotion: reduceMotion), value: clamped)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
-        .frame(height: 10)
+        .frame(maxWidth: .infinity, minHeight: MPSpacing.minTouchTarget)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityTitle)
         .accessibilityValue("\(Int(clamped.rounded())) percent")

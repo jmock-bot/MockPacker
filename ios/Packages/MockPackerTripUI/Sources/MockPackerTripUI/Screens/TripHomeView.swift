@@ -11,6 +11,7 @@ import MockPackerUIStyle
 public struct TripHomeView: View {
     @Bindable private var store: TripUIStore
     private let onNavigate: (TripRouteDestination) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(
         store: TripUIStore,
@@ -47,7 +48,9 @@ public struct TripHomeView: View {
             }
             .padding(.horizontal, MPSpacing.gutter)
             .padding(.vertical, MPSpacing.md)
+            .mpTabBarScrollClearance()
         }
+        .mpClearFloatingTabBar()
         .mpCanvasBackground()
         .navigationTitle("Home")
         #if os(iOS)
@@ -137,11 +140,12 @@ public struct TripHomeView: View {
                             Text(suggestion.title)
                                 .mpFont(.body, weight: .medium)
                                 .foregroundStyle(MPColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
 
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(MPColors.inkFaint)
+                                .foregroundStyle(MPColors.inkSoft)
                                 .accessibilityHidden(true)
                         }
                     }
@@ -172,14 +176,14 @@ public struct TripHomeView: View {
             if snapshot.feed.isEmpty {
                 Text("Activity from your travel group will show up here.")
                     .mpFont(.body)
-                    .foregroundStyle(MPColors.inkFaint)
+                    .foregroundStyle(MPColors.inkSoft)
             } else {
                 VStack(alignment: .leading, spacing: MPSpacing.sm) {
                     ForEach(snapshot.feed.prefix(8)) { entry in
                         HStack(alignment: .top, spacing: MPSpacing.sm) {
                             Image(systemName: entry.systemImage)
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(MPColors.inkFaint)
+                                .foregroundStyle(MPColors.inkSoft)
                                 .padding(.top, 3)
                                 .accessibilityHidden(true)
 
@@ -189,7 +193,7 @@ public struct TripHomeView: View {
                                     .foregroundStyle(MPColors.inkSoft)
                                 Text(TripDateFormatting.relativeTime(from: entry.createdAt))
                                     .mpFont(.caption)
-                                    .foregroundStyle(MPColors.inkFaint)
+                                    .foregroundStyle(MPColors.inkSoft)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -230,32 +234,55 @@ public struct TripHomeView: View {
         return VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("\(trip.name) · \(subtitleLocation)")
                 .mpFont(.label)
-                .foregroundStyle(MPColors.inkSoft)
-                .lineLimit(2)
+                .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
 
             if !departed, let countdown {
-                HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
-                    Text(countdown == 0 ? "Today" : "\(countdown)")
-                        .mpFont(.display, monospacedDigits: true)
-                        .foregroundStyle(MPColors.ink)
-                    Text(countdown == 0 ? "Departure day!" : (countdown == 1 ? "day to go" : "days to go"))
-                        .mpFont(.body, weight: .semibold)
-                        .foregroundStyle(MPColors.inkSoft)
+                if dynamicTypeSize > .large {
+                    VStack(alignment: .leading, spacing: MPSpacing.xxs) {
+                        countdownNumeral(countdown)
+                        countdownCaption(countdown)
+                    }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: MPSpacing.xs) {
+                            countdownNumeral(countdown)
+                            countdownCaption(countdown)
+                        }
+                        VStack(alignment: .leading, spacing: MPSpacing.xxs) {
+                            countdownNumeral(countdown)
+                            countdownCaption(countdown)
+                        }
+                    }
                 }
             } else {
                 Text(trip.name)
                     .mpFont(.display)
                     .foregroundStyle(MPColors.ink)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(TripDateFormatting.dateRange(start: trip.startDate, end: trip.endDate))
                 .mpFont(.body)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MPSpacing.xs)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("trip.home.summary")
+    }
+
+    private func countdownNumeral(_ countdown: Int) -> some View {
+        Text(countdown == 0 ? "Today" : "\(countdown)")
+            .mpFont(.display, monospacedDigits: true)
+            .foregroundStyle(MPColors.ink)
+    }
+
+    private func countdownCaption(_ countdown: Int) -> some View {
+        Text(countdown == 0 ? "Departure day!" : (countdown == 1 ? "day to go" : "days to go"))
+            .mpFont(.body, weight: .semibold)
+            .foregroundStyle(MPColors.ink)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func readinessCard(readiness: TripReadinessSnapshot) -> some View {
@@ -268,38 +295,39 @@ public struct TripHomeView: View {
             ("Activities", readiness.breakdown.activityPrep),
         ]
 
+        let columns = dynamicTypeSize > .large
+            ? [GridItem(.flexible(), spacing: MPSpacing.md)]
+            : [GridItem(.adaptive(minimum: 130), spacing: MPSpacing.md)]
+
         return MPCard {
-            HStack(spacing: MPSpacing.md) {
-                MPReadinessRing(value: Double(readiness.overall))
-                VStack(alignment: .leading, spacing: MPSpacing.xxs) {
-                    Text("Trip Readiness")
-                        .mpFont(.body, weight: .bold)
-                        .foregroundStyle(MPColors.ink)
-                    Text("Across packing, shopping, shipping and more")
-                        .mpFont(.caption)
-                        .foregroundStyle(MPColors.inkSoft)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MPSpacing.md) {
+                    MPReadinessRing(value: Double(readiness.overall))
+                    readinessTitle
+                }
+                VStack(alignment: .leading, spacing: MPSpacing.sm) {
+                    MPReadinessRing(value: Double(readiness.overall))
+                    readinessTitle
                 }
             }
 
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 130), spacing: MPSpacing.md)],
-                spacing: MPSpacing.sm
-            ) {
+            LazyVGrid(columns: columns, spacing: MPSpacing.sm) {
                 ForEach(rows, id: \.0) { label, pct in
                     VStack(alignment: .leading, spacing: 5) {
-                        HStack {
+                        HStack(alignment: .firstTextBaseline) {
                             Text(label)
                                 .mpFont(.caption, weight: .medium)
-                                .foregroundStyle(MPColors.inkSoft)
+                                .foregroundStyle(MPColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 4)
                             Text("\(pct)%")
                                 .mpFont(.caption, weight: .semibold, monospacedDigits: true)
-                                .foregroundStyle(MPColors.inkSoft)
+                                .foregroundStyle(MPColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        MPProgressBar(value: Double(pct), label: "\(label) progress")
+                        MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
                     }
-                    .frame(minHeight: MPSpacing.minTouchTarget)
-                    .accessibilityElement(children: .ignore)
+                    .accessibilityElement(children: .combine)
                     .accessibilityLabel(Text("\(label) progress"))
                     .accessibilityValue(Text("\(pct) percent"))
                 }
@@ -308,38 +336,77 @@ public struct TripHomeView: View {
         }
     }
 
+    private var readinessTitle: some View {
+        VStack(alignment: .leading, spacing: MPSpacing.xxs) {
+            Text("Trip Readiness")
+                .mpFont(.body, weight: .bold)
+                .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Across packing, shopping, shipping and more")
+                .mpFont(.caption)
+                .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var chatImportBanner: some View {
         Button {
             onNavigate(.importFromChat)
         } label: {
-            HStack(spacing: MPSpacing.sm) {
-                Image(systemName: "sparkles")
-                    .font(.title3)
-                    .foregroundStyle(MPColors.inkSoft)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("New: start a trip from a group chat")
-                        .mpFont(.body, weight: .bold)
-                        .foregroundStyle(MPColors.ink)
-                    Text("Paste the chat — we’ll find the dates, spot & crew")
-                        .mpFont(.caption)
-                        .foregroundStyle(MPColors.inkSoft)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text("Try it")
-                    .mpFont(.label, weight: .semibold)
-                    .foregroundStyle(MPColors.onAccent)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
-                            .fill(MPColors.accent)
-                    )
+            ViewThatFits(in: .horizontal) {
+                chatImportBannerContent(stackedAction: false)
+                chatImportBannerContent(stackedAction: true)
             }
         }
         .buttonStyle(MPCardButtonStyle())
+    }
+
+    private func chatImportBannerContent(stackedAction: Bool) -> some View {
+        let copy = VStack(alignment: .leading, spacing: 2) {
+            Text("New: start a trip from a group chat")
+                .mpFont(.body, weight: .bold)
+                .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Paste the chat — we’ll find the dates, spot & crew")
+                .mpFont(.caption)
+                .foregroundStyle(MPColors.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        let action = Text("Try it")
+            .mpFont(.label, weight: .semibold)
+            .foregroundStyle(MPColors.onAccent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
+                    .fill(MPColors.accent)
+            )
+
+        return Group {
+            if stackedAction {
+                VStack(alignment: .leading, spacing: MPSpacing.sm) {
+                    HStack(alignment: .top, spacing: MPSpacing.sm) {
+                        Image(systemName: "sparkles")
+                            .font(.title3)
+                            .foregroundStyle(MPColors.inkSoft)
+                            .accessibilityHidden(true)
+                        copy
+                    }
+                    action
+                }
+            } else {
+                HStack(spacing: MPSpacing.sm) {
+                    Image(systemName: "sparkles")
+                        .font(.title3)
+                        .foregroundStyle(MPColors.inkSoft)
+                        .accessibilityHidden(true)
+                    copy
+                    action
+                }
+            }
+        }
     }
 
     private func perTravelerCard(readiness: TripReadinessSnapshot) -> some View {
@@ -351,7 +418,7 @@ public struct TripHomeView: View {
             if readiness.perTraveler.isEmpty {
                 Text("Add travelers and packing items to see progress.")
                     .mpFont(.body)
-                    .foregroundStyle(MPColors.inkFaint)
+                    .foregroundStyle(MPColors.inkSoft)
             } else {
                 VStack(spacing: MPSpacing.sm) {
                     ForEach(readiness.perTraveler) { entry in
@@ -367,13 +434,13 @@ public struct TripHomeView: View {
                                         if !entry.member.joined && entry.member.role != .owner {
                                             Text("(invited)")
                                                 .mpFont(.caption)
-                                                .foregroundStyle(MPColors.inkFaint)
+                                                .foregroundStyle(MPColors.inkSoft)
                                         }
                                     }
                                     Spacer(minLength: 4)
                                     Text("\(entry.packed)/\(entry.total) · \(entry.percent)%")
                                         .mpFont(.caption, weight: .medium, monospacedDigits: true)
-                                        .foregroundStyle(MPColors.inkFaint)
+                                        .foregroundStyle(MPColors.inkSoft)
                                 }
 
                                 MPProgressBar(
@@ -400,7 +467,7 @@ public struct TripHomeView: View {
             if weather.isEmpty {
                 Text("No forecast yet — forecasts appear within ~16 days of departure when a destination city is set.")
                     .mpFont(.body)
-                    .foregroundStyle(MPColors.inkFaint)
+                    .foregroundStyle(MPColors.inkSoft)
             } else {
                 VStack(spacing: MPSpacing.xs) {
                     ForEach(weather.prefix(5)) { day in
@@ -424,7 +491,7 @@ public struct TripHomeView: View {
                                 } else {
                                     Text("Forecast unavailable")
                                         .mpFont(.caption)
-                                        .foregroundStyle(MPColors.inkFaint)
+                                        .foregroundStyle(MPColors.inkSoft)
                                 }
                             }
                             .frame(minHeight: MPSpacing.minTouchTarget)

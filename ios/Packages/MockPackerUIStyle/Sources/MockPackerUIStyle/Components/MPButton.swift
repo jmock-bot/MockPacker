@@ -110,6 +110,7 @@ public struct MPButtonStyle: ButtonStyle {
             }
             .foregroundStyle(foregroundColor)
             .padding(.horizontal, size.horizontalPadding)
+            .padding(.vertical, MPSpacing.xs)
             .frame(minHeight: size.minHeight)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background {
@@ -120,7 +121,7 @@ public struct MPButtonStyle: ButtonStyle {
                     shape.strokeBorder(MPColors.borderStrong, lineWidth: 1)
                 }
             }
-            .clipShape(shape)
+            .fixedSize(horizontal: false, vertical: true)
             .shadow(
                 color: shadowColor(pressed: configuration.isPressed),
                 radius: configuration.isPressed ? 6 : 14,
@@ -208,8 +209,10 @@ public struct MPButton: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .lineLimit(2)
+                    .mpFont(size.textStyle, weight: .semibold)
                     .multilineTextAlignment(.center)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .buttonStyle(

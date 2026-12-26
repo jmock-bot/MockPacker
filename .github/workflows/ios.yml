@@ -52,15 +52,18 @@ jobs:
 
   simulator:
     name: ${{ matrix.name }}
-    # Use the available Intel pool for both jobs, one simulator per runner.
-    runs-on: macos-26-intel
+    # Apple silicon finishes the accessibility audit; Intel Macs time out those checks.
+    # Keep the ordinary simulator tests on Intel, which has the shorter queue.
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: iPhone simulator tests
+            runner: macos-26-intel
             tests: -skip-testing:MockPackerAppUITests/AccessibilityTests
           - name: Accessibility audit
+            runner: macos-26
             tests: -only-testing:MockPackerAppUITests/AccessibilityTests
     timeout-minutes: 60
     defaults:
@@ -80,7 +83,7 @@ jobs:
             -derivedDataPath build -resultBundlePath build/tests.xcresult \
             -parallel-testing-enabled NO ${{ matrix.tests }} CODE_SIGNING_ALLOWED=NO -quiet
       - name: Test the screen packages
-        if: matrix.name == 'iPhone simulator tests'
+        if: matrix.runner == 'macos-26-intel'
         run: |
           for package in MockPacker{TripUI,CollaborationUI}; do
             [ -d "../Packages/$package/Tests" ] || continue

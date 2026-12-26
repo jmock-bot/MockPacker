@@ -45,11 +45,14 @@ struct MainTabs: View {
                                 Button("Account", systemImage: "person.crop.circle") { sheet = .account }
                             }
                         }
+                        .toolbarBackground(.visible, for: .navigationBar)
+                        .toolbarBackground(MPColors.canvasBase, for: .navigationBar)
                 }
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }
                 .tag(tab)
             }
         }
+        .toolbarBackground(.visible, for: .tabBar)
         .tint(MPColors.accent)
         .task { await trips.store.loadTrips() }
         .onChange(of: scenePhase) { old, phase in

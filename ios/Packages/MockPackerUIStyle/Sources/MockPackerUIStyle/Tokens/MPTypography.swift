@@ -1,7 +1,11 @@
 import SwiftUI
 
+#if canImport(UIKit)
+import UIKit
+#endif
+
 /// MockPacker's four-tier typography scale, mirroring `tailwind.config.js` and scaling
-/// with Dynamic Type using semantic SwiftUI fonts.
+/// with Dynamic Type using text-style fonts.
 ///
 /// Four sizes only — contrast comes from weight, tracking, and whitespace rather than
 /// an arbitrary ladder of intermediate sizes:
@@ -21,6 +25,8 @@ public struct MPFontModifier: ViewModifier {
     private let weightOverride: Font.Weight?
     private let monospacedDigits: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     public init(
         style: MPTextStyle,
         weight: Font.Weight? = nil,
@@ -32,39 +38,80 @@ public struct MPFontModifier: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
-        let baseFont = resolvedFont()
-        let styled = content
-            .font(monospacedDigits ? baseFont.monospacedDigit() : baseFont)
-            .tracking(trackingValue)
-        if style == .display {
-            styled
-                .minimumScaleFactor(0.75)
-        } else {
-            styled
-        }
+        let _ = dynamicTypeSize
+        content
+            .font(resolvedFont())
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func resolvedFont() -> Font {
+        #if canImport(UIKit)
+        return Font(scaledUIFont())
+        #else
+        let base: Font
         switch style {
         case .display:
-            return .largeTitle.weight(weightOverride ?? .bold)
+            base = .largeTitle
         case .body:
-            return .body.weight(weightOverride ?? .regular)
+            base = .body
         case .label:
-            return .subheadline.weight(weightOverride ?? .semibold)
+            base = .subheadline
         case .caption:
-            return .caption.weight(weightOverride ?? .medium)
+            base = .caption
+        }
+        let weighted = base.weight(weightOverride ?? defaultWeight)
+        return monospacedDigits ? weighted.monospacedDigit() : weighted
+        #endif
+    }
+
+    private var defaultWeight: Font.Weight {
+        switch style {
+        case .display: return .bold
+        case .body: return .regular
+        case .label: return .semibold
+        case .caption: return .medium
         }
     }
 
-    private var trackingValue: CGFloat {
+    #if canImport(UIKit)
+    private func scaledUIFont() -> UIFont {
+        let textStyle: UIFont.TextStyle
         switch style {
-        case .display: return -1.2
-        case .body: return 0
-        case .label: return 0.14
-        case .caption: return 0.12
+        case .display: textStyle = .largeTitle
+        case .body: textStyle = .body
+        case .label: textStyle = .subheadline
+        case .caption: textStyle = .caption1
+        }
+
+        let weight = uiWeight(weightOverride ?? defaultWeight)
+        let defaultSize: CGFloat
+        switch style {
+        case .display: defaultSize = 34
+        case .body: defaultSize = 17
+        case .label: defaultSize = 15
+        case .caption: defaultSize = 12
+        }
+        let base = monospacedDigits
+            ? UIFont.monospacedDigitSystemFont(ofSize: defaultSize, weight: weight)
+            : UIFont.systemFont(ofSize: defaultSize, weight: weight)
+        return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: base)
+    }
+
+    private func uiWeight(_ weight: Font.Weight) -> UIFont.Weight {
+        switch weight {
+        case .ultraLight: return .ultraLight
+        case .thin: return .thin
+        case .light: return .light
+        case .regular: return .regular
+        case .medium: return .medium
+        case .semibold: return .semibold
+        case .bold: return .bold
+        case .heavy: return .heavy
+        case .black: return .black
+        default: return .regular
         }
     }
+    #endif
 }
 
 public extension View {
