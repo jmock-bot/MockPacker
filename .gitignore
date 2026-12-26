@@ -5,3 +5,7 @@ dist
 .netlify
 *.local
 .DS_Store
+
+# Supabase CLI state
+supabase/.branches
+supabase/.temp

@@ -1,10 +1,17 @@
 // Copy to Local.xcconfig. Git ignores the copy. Leave out what you don't need.
+// DEVELOPMENT_TEAM stays unset in Base.xcconfig so automatic signing can use the local team.
 
 // To install on your own iPhone:
 // DEVELOPMENT_TEAM = your team ID
 // With a free Apple ID, also use a different bundle ID. Signing with the real one
 // would reserve it for your personal team and block the App Store team from using it.
 // MP_BUNDLE_ID = com.mockpacker.app.yourname
+
+// To use real sign-in and saved trips on your own Mac (see "Use a real server" in the README):
+// MP_ENVIRONMENT = local
+// MP_SUPABASE_HOST = 127.0.0.1:54321
+// MP_SUPABASE_PUBLISHABLE_KEY = sb_publishable_...
+// On an iPhone, use your Mac's name instead: MP_SUPABASE_HOST = your-mac-name.local:54321
 
 // To use a staging Supabase project (never production). Host only, without https://
 // MP_ENVIRONMENT = staging

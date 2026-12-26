@@ -38,6 +38,18 @@ public struct Environment: Sendable {
     self.netlify = netlify
     key = publishableKey
   }
+  /// A throwaway Supabase on the developer's own computer. The host rule keeps
+  /// unencrypted traffic away from anything on the internet.
+  public init(local project: URL, publishableKey: String) throws {
+    guard project.scheme == "http", project.user == nil, project.password == nil,
+      project.query == nil, project.fragment == nil, ["", "/"].contains(project.path),
+      project.host?.lowercased().wholeMatch(of: /127\.0\.0\.1|localhost|[a-z0-9-]+\.local/) != nil,
+      publishableKey.wholeMatch(of: /sb_publishable_[A-Za-z0-9_-]+/) != nil
+    else { throw ServiceError.invalidConfiguration }
+    self.project = project
+    netlify = nil
+    key = publishableKey
+  }
 }
 
 protocol SessionProvider: Sendable {
@@ -74,8 +86,13 @@ public final class NativeSession: SessionProvider, Sendable {
         global: .init(session: transport)))
   }
   func credentials() async throws -> (UUID, String) {
-    let session = try await client.auth.session
-    return (session.user.id, session.accessToken)
+    do {
+      let session = try await client.auth.session
+      return (session.user.id, session.accessToken)
+    } catch let error as Supabase.AuthError where error.errorCode == .sessionNotFound {
+      // The server ended it, or it was never there. Other failures may pass.
+      throw RepositoryError.unauthenticated
+    }
   }
   public func userID() async throws -> UUID { try await credentials().0 }
   public func restoreSession() async throws -> (id: UUID, email: String?)? {

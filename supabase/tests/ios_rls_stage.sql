@@ -144,30 +144,30 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
-do $
+do $$
 begin
   if public.redeem_trip_invite(current_setting('mockpacker.fixture_rotated_invite')) is distinct from '20000000-0000-4000-8000-000000000001'::uuid then raise exception 'viewer reopen failed'; end if;
   if not exists(select 1 from public.trip_members where user_id=auth.uid() and trip_id='20000000-0000-4000-8000-000000000001' and role='viewer') or exists(select 1 from public.trip_members where user_id=auth.uid() and role='organizer') then raise exception 'viewer role changed'; end if;
-end $;
+end $$;
 
 -- A new user may redeem once and reopen their own invite; old code remains invalid.
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated"}',true);
-do $
+do $$
 begin
   if public.redeem_trip_invite(current_setting('mockpacker.fixture_rotated_invite')) is distinct from '20000000-0000-4000-8000-000000000001'::uuid then raise exception 'new user redeem failed'; end if;
   if public.redeem_trip_invite(current_setting('mockpacker.fixture_rotated_invite')) is distinct from '20000000-0000-4000-8000-000000000001'::uuid then raise exception 'repeat redeem failed'; end if;
   if not exists(select 1 from public.trip_members where user_id=auth.uid() and trip_id='20000000-0000-4000-8000-000000000001' and joined and role='organizer') then raise exception 'redeem did not join expected seat'; end if;
-end $;
+end $$;
 
 -- Owner can import into their empty private trip, but cannot repeat import after it has chat.
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-do $
+do $$
 begin
   perform public.import_trip_chat('20000000-0000-4000-8000-000000000002','[{"author_name":"Fixture","body":"Imported line"}]'::jsonb);
   if not exists(select 1 from public.chat_messages where trip_id='20000000-0000-4000-8000-000000000002' and body='Imported line' and author_id is null) then raise exception 'owner import not persisted'; end if;
@@ -176,7 +176,7 @@ begin
     raise exception 'TEST_FAILURE repeated owner import succeeded' using errcode='XX000';
   exception when raise_exception or insufficient_privilege then null;
   end;
-end $;
+end $$;
 
 reset role;
 rollback;

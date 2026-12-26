@@ -3,7 +3,7 @@ import Foundation
 import MockPackerContracts
 
 /// A caller retains its draft and request UUID. Persist a receipt, never raw chat.
-/// No production service is installed until the atomic RPC is verified.
+/// Without a server, creation stays unavailable.
 public actor TripCreation: AtomicTripCreationService {
   private struct Receipt: Codable {
     let digest: Data
@@ -17,6 +17,11 @@ public actor TripCreation: AtomicTripCreationService {
     self.user = userID
     self.directory = directory
     remote = nil
+  }
+  public init(userID: UUID, directory: URL, server: LiveTripServices) {
+    self.user = userID
+    self.directory = directory
+    remote = server
   }
   init(userID: UUID, directory: URL, fixture: any AtomicTripCreationService) {
     self.user = userID

@@ -84,6 +84,14 @@ extension Gateway {
     ]
     _ = try await mutate(.chat, in: scope, method: "POST", payload: JSONEncoder().encode(payload))
   }
+  /// One transaction on the server (008_create_trip.sql). The request ID becomes the
+  /// trip's ID, so sending the same request again is safe.
+  func createTrip(_ request: CreateTripRequest, in scope: Scope) async throws -> UUID {
+    let data = try await self.request(
+      scope, "rest/v1/rpc/create_trip", method: "POST",
+      body: JSONEncoder().encode(["p_request": request]))
+    return try JSONDecoder().decode(UUID.self, from: data)
+  }
   func redeem(_ code: String, in scope: Scope) async throws -> UUID {
     let data = try await request(
       scope, "rest/v1/rpc/redeem_trip_invite", method: "POST",

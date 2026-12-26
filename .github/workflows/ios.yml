@@ -5,7 +5,7 @@ on:
   pull_request:
     paths: [ios/**, packages/core/test/golden/**, .github/workflows/ios.yml]
   push:
-    branches: [ios/integration]
+    branches: [main, ios/integration]
     paths: [ios/**, packages/core/**, .github/workflows/ios.yml]
   workflow_dispatch:
 
@@ -76,12 +76,36 @@ jobs:
       - name: Start the simulator
         # Otherwise the first tests compete with its startup work.
         run: xcrun simctl bootstatus 'iPhone 17' -b
+      - name: Download packages
+        # SwiftPM sometimes loses its own cache on a fresh Mac, so start clean and try again.
+        run: |
+          for attempt in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project MockPackerApp.xcodeproj \
+              -scheme MockPackerApp -derivedDataPath build && exit 0
+            rm -rf ~/Library/Caches/org.swift.swiftpm/repositories build/SourcePackages
+          done
+          exit 1
       - name: Build and test
         run: |
           xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath build -resultBundlePath build/tests.xcresult \
             -parallel-testing-enabled NO ${{ matrix.tests }} CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Build Release and check the app bundle
+        # Run even when simulator tests fail, so a red test job still checks the archive.
+        if: ${{ !cancelled() && matrix.runner == 'macos-26-intel' }}
+        run: |
+          xcodebuild -project MockPackerApp.xcodeproj -scheme MockPackerApp \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          app="build/Build/Products/Release-iphoneos/MockPackerApp.app"
+          plist="$app/Info.plist"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "com.mockpacker.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = "MockPacker Preview"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "0.2.0"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$plist")" = "mockpacker"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MPEnvironment' "$plist")" = "preview"
       - name: Test the screen packages
         if: matrix.runner == 'macos-26-intel'
         run: |

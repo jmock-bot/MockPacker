@@ -45,7 +45,7 @@ struct SignInView: View {
                     MessageRow()
                 }
                 Section {
-                    ForEach(IdentityProvider.allCases, id: \.self) { provider in
+                    ForEach(model.identityProviders, id: \.self) { provider in
                         Button("Continue with \(provider.rawValue.capitalized)") {
                             Task { await model.signIn(with: provider) }
                         }
@@ -65,14 +65,10 @@ struct SignInView: View {
             .disabled(model.isWorking)
             .navigationTitle("MockPacker")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("MockPacker")
-                        .font(.headline)
-                        .foregroundStyle(MPColors.ink)
-                }
-            }
             .signInChrome()
+            // The header already shows the name, and bar titles don't grow with Dynamic Type.
+            // The title above still names the back button.
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .createAccount: CreateAccountView(email: $email)

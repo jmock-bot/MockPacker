@@ -54,6 +54,7 @@ screens fresh.
 | `MP_ENVIRONMENT` | Backend |
 |---|---|
 | `preview` (default) | None. Sample account, with a banner that says so |
+| `local` | A throwaway Supabase on the developer's own computer (`supabase/config.toml`). Debug builds only |
 | `staging` | A staging Supabase project, once one exists |
 
 There is no production option. The app refuses the website's Supabase project even

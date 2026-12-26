@@ -120,11 +120,25 @@ public final class ChatImportModel {
         !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    public var canCreate: Bool {
-        guard let start = draft.startDate, let end = draft.endDate else { return false }
-        return !draft.name.trimmingCharacters(in: .whitespaces).isEmpty
-            && !draft.city.trimmingCharacters(in: .whitespaces).isEmpty
-            && end >= start
+    public var canCreate: Bool { createBlockedReason == nil }
+
+    /// Why Create trip stays disabled. Nil when the preview may be saved.
+    /// Dates are guesses the person is asked to check, so a missing date is
+    /// never treated as today.
+    public var createBlockedReason: String? {
+        if draft.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "Give the trip a name."
+        }
+        if draft.city.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "Enter the destination city."
+        }
+        guard let start = draft.startDate, let end = draft.endDate else {
+            return "Choose the departure and return dates."
+        }
+        if end < start {
+            return "The return date must be after departure."
+        }
+        return nil
     }
 
     public func parseAndContinue() {
