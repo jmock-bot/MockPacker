@@ -83,7 +83,8 @@ jobs:
             -derivedDataPath build -resultBundlePath build/tests.xcresult \
             -parallel-testing-enabled NO ${{ matrix.tests }} CODE_SIGNING_ALLOWED=NO -quiet
       - name: Build Release and check the app bundle
-        if: matrix.runner == 'macos-26-intel'
+        # Run even when simulator tests fail, so a red test job still checks the archive.
+        if: ${{ !cancelled() && matrix.runner == 'macos-26-intel' }}
         run: |
           xcodebuild -project MockPackerApp.xcodeproj -scheme MockPackerApp \
             -configuration Release -destination 'generic/platform=iOS' \
@@ -94,7 +95,8 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "com.mockpacker.app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = "MockPacker Preview"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "0.2.0"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes' "$plist" | grep -q mockpacker
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$plist")" = "mockpacker"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MPEnvironment' "$plist")" = "preview"
       - name: Test the screen packages
         if: matrix.runner == 'macos-26-intel'
         run: |

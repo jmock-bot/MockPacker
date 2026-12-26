@@ -626,14 +626,8 @@ public struct ChatImportView: View {
                 Section("Check our guesses") {
                     TextField("Trip name", text: $model.draft.name)
                     TextField("City", text: $model.draft.city)
-                    if model.draft.startDate == nil || model.draft.endDate == nil {
-                        Text("Choose dates")
-                            .foregroundStyle(MPColors.inkSoft)
-                    }
-                    DatePicker("Departure", selection: dateBinding(\.startDate),
-                               displayedComponents: .date)
-                    DatePicker("Return", selection: dateBinding(\.endDate),
-                               displayedComponents: .date)
+                    importDateRow("Departure", keyPath: \.startDate)
+                    importDateRow("Return", keyPath: \.endDate)
                 }
                 Section("Travelers we spotted") {
                     ForEach($model.draft.travelers) { $traveler in
@@ -691,6 +685,22 @@ public struct ChatImportView: View {
         }
         .navigationTitle("Create from a chat")
         .collaborationChrome()
+    }
+
+    /// Missing import dates stay unset. A picker that already shows today
+    /// would look chosen and might not save if the person leaves today.
+    @ViewBuilder
+    private func importDateRow(_ title: String, keyPath: WritableKeyPath<TripDraft, Date?>) -> some View {
+        if model.draft[keyPath: keyPath] != nil {
+            DatePicker(title, selection: dateBinding(keyPath), displayedComponents: .date)
+        } else {
+            LabeledContent(title) {
+                Button("Choose date") {
+                    model.draft[keyPath: keyPath] = Date()
+                }
+                .buttonStyle(.borderless)
+            }
+        }
     }
 
     private func dateBinding(_ keyPath: WritableKeyPath<TripDraft, Date?>) -> Binding<Date> {

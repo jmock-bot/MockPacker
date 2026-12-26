@@ -189,6 +189,10 @@ final class ChatImportTests: XCTestCase {
         model.draft.startDate = Date().addingTimeInterval(86_400)
         XCTAssertFalse(model.canCreate)
         XCTAssertEqual(model.createBlockedReason, "Choose the departure and return dates.")
+
+        model.draft.endDate = Date().addingTimeInterval(2 * 86_400)
+        XCTAssertTrue(model.canCreate)
+        XCTAssertNil(model.createBlockedReason)
     }
 
     func testSeedFailureIsPartialResultNotCreationFailure() async {
