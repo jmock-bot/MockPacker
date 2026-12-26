@@ -1,0 +1,4 @@
+// Release / TestFlight settings. Debug keeps the values in Base.xcconfig.
+#include "Base.xcconfig"
+
+MP_URL_SCHEME = mockpacker

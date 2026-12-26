@@ -26,6 +26,11 @@ To try an invitation, sign in, then run
 On your own iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`
 and follow the notes in it. A free Apple ID works for this; the install lasts 7 days.
 Don't sign with the real bundle ID, `com.mockpacker.app`, from a free account. Never commit signing files or team IDs: this repository is public.
+`DEVELOPMENT_TEAM` stays empty in `Config/Base.xcconfig` so automatic signing can pick the local team.
+
+Debug builds keep the display name `MockPacker Dev`, version `0.1.0 (1)`, and URL scheme `mockpacker-dev`.
+Release / TestFlight builds use `MockPacker`, `1.0.0 (1)`, and `mockpacker` (`Config/Release.xcconfig`).
+The privacy manifest is `Config/PrivacyInfo.xcprivacy`.
 
 ## Check it
 
@@ -38,7 +43,8 @@ xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-The first two also run on Linux.
+The first two also run on Linux. iPhone simulator tests, CollaborationUI package tests,
+and the accessibility audit run on GitHub Actions macOS runners.
 
 ## Add your package's work
 
@@ -50,6 +56,16 @@ The first two also run on Linux.
 - Leave the Xcode project alone. If you need a change there, or a new place to plug
   in a screen (`App/MainTabs.swift`), ask in issue #20.
 - Don't read or write session tokens outside `MockPackerData`, and never log them.
+
+## TestFlight (owner)
+
+These steps stay with the Apple Developer account holder:
+
+1. Enroll the paid Apple Developer team and set `DEVELOPMENT_TEAM` only in uncommitted `Local.xcconfig`.
+2. Register the App ID `com.mockpacker.app` and the URL scheme `mockpacker`.
+3. In Xcode, archive a Release build, upload it to App Store Connect, and add TestFlight testers.
+4. Fill in App Store Connect privacy answers from `PrivacyInfo.xcprivacy`. The current preview build does not collect account data; update the manifest before a staging or production backend ships.
+5. Bump `CURRENT_PROJECT_VERSION` for each new TestFlight upload.
 
 ## Undo
 

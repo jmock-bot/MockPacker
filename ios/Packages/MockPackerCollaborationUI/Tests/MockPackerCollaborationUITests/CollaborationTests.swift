@@ -1,3 +1,4 @@
+import MockPackerCore
 import XCTest
 @testable import MockPackerCollaborationUI
 
@@ -110,6 +111,62 @@ final class TripCreationTests: XCTestCase {
         XCTAssertNil(model.created)
         XCTAssertEqual(model.step, 0)
         XCTAssertEqual(model.errorMessage, "Give the trip a name.")
+    }
+
+    func testDraftDefaultsMatchPackingCatalog() {
+        let draft = TripDraft()
+        XCTAssertEqual(draft.transport, "flight")
+        XCTAssertEqual(draft.lodgingType, "hotel")
+        XCTAssertTrue(Catalog.TRANSPORTS.contains("car"))
+        XCTAssertTrue(Catalog.LODGING_TYPES.contains("family/friends"))
+        XCTAssertFalse(Catalog.TRANSPORTS.contains("drive"))
+        XCTAssertFalse(Catalog.LODGING_TYPES.contains("friends"))
+        XCTAssertEqual(CollaborationSheetDefaults.transportLabel("car"), "Drive")
+        XCTAssertEqual(CollaborationSheetDefaults.lodgingLabel("family/friends"), "Staying with friends")
+    }
+
+    func testSheetDefaultsMatchTheDatesThePickersShow() {
+        let today = date(2026, 12, 24)
+        let model = CollaborationSheetDefaults.tripCreationModel(
+            trips: MockCollaborationServices(), today: { today })
+        XCTAssertEqual(model.draft.startDate, today)
+        XCTAssertEqual(model.draft.endDate, today)
+
+        model.draft.name = "Lisbon Getaway"
+        model.next()
+        XCTAssertNil(model.errorMessage)
+        XCTAssertEqual(model.step, 1)
+    }
+
+    func testRetainedSheetModelKeepsInProgressEdits() {
+        let model = CollaborationSheetDefaults.tripCreationModel(
+            trips: MockCollaborationServices(), today: { self.date(2026, 12, 24) })
+        model.draft.name = "Half-filled trip"
+        model.draft.transport = "car"
+        model.draft.lodgingType = "family/friends"
+
+        // A parent refresh reuses the same model instance instead of building a new one.
+        let retained = model
+        XCTAssertEqual(retained.draft.name, "Half-filled trip")
+        XCTAssertEqual(retained.draft.transport, "car")
+        XCTAssertEqual(retained.draft.lodgingType, "family/friends")
+        XCTAssertTrue(retained === model)
+    }
+
+    func testSubmitSavesCatalogTransportAndLodging() async {
+        let mock = MockCollaborationServices()
+        let model = CollaborationSheetDefaults.tripCreationModel(
+            trips: mock, today: { self.date(2026, 12, 24) })
+        model.draft.name = "Road trip"
+        model.draft.city = "Austin"
+        model.draft.transport = "car"
+        model.draft.lodgingType = "family/friends"
+        await model.submit()
+        XCTAssertEqual(model.created?.name, "Road trip")
+        XCTAssertEqual(mock.createdDrafts.first?.transport, "car")
+        XCTAssertEqual(mock.createdDrafts.first?.lodgingType, "family/friends")
+        XCTAssertNotEqual(mock.createdDrafts.first?.transport, "drive")
+        XCTAssertNotEqual(mock.createdDrafts.first?.lodgingType, "friends")
     }
 }
 

@@ -36,6 +36,9 @@ ships first.
 
 - Screens take services as protocols (`Services.swift`); nothing here
   imports Supabase or MockPackerData, and no view creates a service.
+- Trip creation pickers save `Catalog.TRANSPORTS` and `Catalog.LODGING_TYPES`
+  (`car`, `family/friends`), matching the packing rules. Group-tab sheets keep
+  their models in `@State` and default the date pickers to today.
 - The protocols and value types are provisional: they mirror
   `packages/core/src/types.ts` and migrations 001/004/006, and move to
   MockPackerContracts when #14 lands. `Package.swift` therefore has

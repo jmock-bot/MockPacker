@@ -1,4 +1,5 @@
 // Copy to Local.xcconfig. Git ignores the copy. Leave out what you don't need.
+// DEVELOPMENT_TEAM stays unset in Base.xcconfig so automatic signing can use the local team.
 
 // To install on your own iPhone:
 // DEVELOPMENT_TEAM = your team ID

@@ -5,7 +5,7 @@ on:
   pull_request:
     paths: [ios/**, packages/core/test/golden/**, .github/workflows/ios.yml]
   push:
-    branches: [ios/integration]
+    branches: [main, ios/integration]
     paths: [ios/**, packages/core/**, .github/workflows/ios.yml]
   workflow_dispatch:
 
