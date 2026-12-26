@@ -14,7 +14,7 @@ import AppKit
 /// - **Warm canvas**: soft multi-tone warm stops so the cool teal accent remains unmistakable.
 /// - **Semantic state colors (`success`, `warning`, `danger`)**: state only; each clears
 ///   WCAG AA (>= 4.5:1) against a 15% wash of itself in both light and dark modes.
-/// - **Text contrast**: every text tier clears >= 4.5:1 against every canvas stop and translucent card.
+/// - **Text contrast**: every text tier clears >= 4.5:1 against every canvas stop and opaque content card.
 public enum MPColors: Sendable {
     // MARK: - Accent (Interaction Only)
 
@@ -145,11 +145,12 @@ public enum MPColors: Sendable {
 
     // MARK: - Plane Alpha & Shadow Helpers
 
-    /// Content-plane translucency; snaps to `1.0` when Reduce Transparency is enabled.
-    /// Kept high so text on cards still clears WCAG AA against the warm canvas.
+    /// Content-plane opacity used for a predictable contrast baseline.
+    /// Opaque surfaces keep text WCAG-AA-safe over the warm canvas in light and dark modes.
     public static func contentAlpha(for scheme: ColorScheme, reduceTransparency: Bool) -> Double {
-        if reduceTransparency { return 1.0 }
-        return scheme == .dark ? 0.92 : 0.96
+        // Opaque content surfaces give text a predictable contrast baseline and make
+        // SwiftUI accessibility auditing accurate across translucent canvas backgrounds.
+        1.0
     }
 
     /// Chrome-plane translucency; snaps to `1.0` when Reduce Transparency is enabled.

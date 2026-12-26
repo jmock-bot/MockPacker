@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Plane 2 — lifted, softly translucent content surface with a 1pt lit top edge
+/// Plane 2 — lifted, opaque content surface with a 1pt lit top edge
 /// and warm diffuse elevation. Snaps to opaque when Reduce Transparency is enabled.
 public struct MPContentSurfaceModifier: ViewModifier {
     private let cornerRadius: CGFloat
@@ -79,7 +79,7 @@ public struct MPChromeSurfaceModifier: ViewModifier {
 }
 
 public extension View {
-    /// Applies Plane 2 content card styling (translucent lifted surface, hairline border, warm shadow).
+    /// Applies Plane 2 content card styling (opaque lifted surface, hairline border, warm shadow).
     func mpContentSurface(cornerRadius: CGFloat = MPRadius.lg, topEdgeColor: Color? = nil) -> some View {
         modifier(MPContentSurfaceModifier(cornerRadius: cornerRadius, topEdgeColor: topEdgeColor))
     }
