@@ -82,6 +82,19 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath build -resultBundlePath build/tests.xcresult \
             -parallel-testing-enabled NO ${{ matrix.tests }} CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Build Release and check the app bundle
+        if: matrix.runner == 'macos-26-intel'
+        run: |
+          xcodebuild -project MockPackerApp.xcodeproj -scheme MockPackerApp \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          app="build/Build/Products/Release-iphoneos/MockPackerApp.app"
+          plist="$app/Info.plist"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "com.mockpacker.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$plist")" = "MockPacker Preview"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "0.2.0"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes' "$plist" | grep -q mockpacker
       - name: Test the screen packages
         if: matrix.runner == 'macos-26-intel'
         run: |

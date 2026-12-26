@@ -29,8 +29,9 @@ Don't sign with the real bundle ID, `com.mockpacker.app`, from a free account. N
 `DEVELOPMENT_TEAM` stays empty in `Config/Base.xcconfig` so automatic signing can pick the local team.
 
 Debug builds keep the display name `MockPacker Dev`, version `0.1.0 (1)`, and URL scheme `mockpacker-dev`.
-Release / TestFlight builds use `MockPacker`, `1.0.0 (1)`, and `mockpacker` (`Config/Release.xcconfig`).
+Release / TestFlight builds use `MockPacker Preview`, `0.2.0 (1)`, and `mockpacker` (`Config/Release.xcconfig`).
 The privacy manifest is `Config/PrivacyInfo.xcprivacy`.
+`ITSAppUsesNonExemptEncryption` is set to `NO` for HTTPS and Apple cryptography; the owner must confirm that answer before TestFlight.
 
 ## Check it
 
@@ -61,11 +62,13 @@ and the accessibility audit run on GitHub Actions macOS runners.
 
 These steps stay with the Apple Developer account holder:
 
-1. Enroll the paid Apple Developer team and set `DEVELOPMENT_TEAM` only in uncommitted `Local.xcconfig`.
-2. Register the App ID `com.mockpacker.app` and the URL scheme `mockpacker`.
-3. In Xcode, archive a Release build, upload it to App Store Connect, and add TestFlight testers.
-4. Fill in App Store Connect privacy answers from `PrivacyInfo.xcprivacy`. The current preview build does not collect account data; update the manifest before a staging or production backend ships.
-5. Bump `CURRENT_PROJECT_VERSION` for each new TestFlight upload.
+1. Enroll the paid Apple Developer team and set `DEVELOPMENT_TEAM` only in uncommitted `Local.xcconfig`. Release archives pin `com.mockpacker.app` and `preview` even if `Local.xcconfig` has a personal bundle ID.
+2. Register the App ID `com.mockpacker.app`. The `mockpacker` URL scheme lives in `Info.plist`; Apple does not reserve custom schemes.
+3. Confirm the encryption answer (`ITSAppUsesNonExemptEncryption`).
+4. In Xcode, archive a Release build and upload it to App Store Connect.
+5. Internal testers must be App Store Connect users. External testers need [Beta App Review for the first build](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/).
+6. Fill in App Store Connect privacy answers from `PrivacyInfo.xcprivacy`. The current preview build does not collect account data; update the manifest before a staging or production backend ships.
+7. Bump `CURRENT_PROJECT_VERSION` for each new TestFlight upload.
 
 ## Undo
 

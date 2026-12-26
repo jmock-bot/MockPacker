@@ -21,5 +21,7 @@
 	<string>$(MP_SUPABASE_PUBLISHABLE_KEY)</string>
 	<key>MPURLScheme</key>
 	<string>$(MP_URL_SCHEME)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

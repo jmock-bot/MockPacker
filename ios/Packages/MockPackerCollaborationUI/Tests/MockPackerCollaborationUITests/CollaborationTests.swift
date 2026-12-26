@@ -138,21 +138,6 @@ final class TripCreationTests: XCTestCase {
         XCTAssertEqual(model.step, 1)
     }
 
-    func testRetainedSheetModelKeepsInProgressEdits() {
-        let model = CollaborationSheetDefaults.tripCreationModel(
-            trips: MockCollaborationServices(), today: { self.date(2026, 12, 24) })
-        model.draft.name = "Half-filled trip"
-        model.draft.transport = "car"
-        model.draft.lodgingType = "family/friends"
-
-        // A parent refresh reuses the same model instance instead of building a new one.
-        let retained = model
-        XCTAssertEqual(retained.draft.name, "Half-filled trip")
-        XCTAssertEqual(retained.draft.transport, "car")
-        XCTAssertEqual(retained.draft.lodgingType, "family/friends")
-        XCTAssertTrue(retained === model)
-    }
-
     func testSubmitSavesCatalogTransportAndLodging() async {
         let mock = MockCollaborationServices()
         let model = CollaborationSheetDefaults.tripCreationModel(
@@ -187,6 +172,23 @@ final class ChatImportTests: XCTestCase {
         XCTAssertEqual(trip.name, "Lisbon Crew")
         XCTAssertEqual(seed, .seeded(lineCount: 4, truncatedToNewest: false))
         XCTAssertEqual(mock.seededLines.first?.authorName, "Maya")
+    }
+
+    func testMissingImportDatesStayUnsetAndBlockCreate() {
+        let mock = MockCollaborationServices()
+        let model = ChatImportModel(services: mock.services)
+        model.rawText = "Maya: packing soon\nJon: same"
+        model.parseAndContinue()
+        model.draft.name = "Weekend"
+        model.draft.city = "Austin"
+        XCTAssertNil(model.draft.startDate)
+        XCTAssertNil(model.draft.endDate)
+        XCTAssertFalse(model.canCreate)
+        XCTAssertEqual(model.createBlockedReason, "Choose the departure and return dates.")
+
+        model.draft.startDate = Date().addingTimeInterval(86_400)
+        XCTAssertFalse(model.canCreate)
+        XCTAssertEqual(model.createBlockedReason, "Choose the departure and return dates.")
     }
 
     func testSeedFailureIsPartialResultNotCreationFailure() async {

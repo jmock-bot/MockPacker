@@ -624,6 +624,10 @@ public struct ChatImportView: View {
                 Section("Check our guesses") {
                     TextField("Trip name", text: $model.draft.name)
                     TextField("City", text: $model.draft.city)
+                    if model.draft.startDate == nil || model.draft.endDate == nil {
+                        Text("Choose dates")
+                            .foregroundStyle(MPColors.inkSoft)
+                    }
                     DatePicker("Departure", selection: dateBinding(\.startDate),
                                displayedComponents: .date)
                     DatePicker("Return", selection: dateBinding(\.endDate),
@@ -653,6 +657,10 @@ public struct ChatImportView: View {
                         .foregroundStyle(MPColors.inkSoft)
                     if let error = model.errorMessage {
                         ErrorBanner(message: error)
+                    } else if let reason = model.createBlockedReason {
+                        Text(reason)
+                            .font(.footnote)
+                            .foregroundStyle(MPColors.inkSoft)
                     }
                     Button(model.isWorking ? "Creating…" : "Create trip") {
                         Task { await model.create() }
@@ -841,6 +849,7 @@ public struct ChatView: View {
 
 @MainActor
 private struct GroupTripCreationSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var model: TripCreationModel
 
     init(services: CollaborationServices) {
@@ -852,12 +861,22 @@ private struct GroupTripCreationSheet: View {
             TripCreationView(model: model)
                 // Back and Continue share a row. With the default style, a tap on one presses both.
                 .buttonStyle(.borderless)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if model.created == nil {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }.disabled(model.isWorking)
+                        }
+                    }
+                }
         }
+        .interactiveDismissDisabled()
     }
 }
 
 @MainActor
 private struct GroupChatImportSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var model: ChatImportModel
 
     init(services: CollaborationServices) {
@@ -867,12 +886,26 @@ private struct GroupChatImportSheet: View {
     var body: some View {
         NavigationStack {
             ChatImportView(model: model)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if !isCreated {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }.disabled(model.isWorking)
+                        }
+                    }
+                }
         }
+        .interactiveDismissDisabled()
+    }
+
+    private var isCreated: Bool {
+        if case .created = model.phase { true } else { false }
     }
 }
 
 @MainActor
 private struct GroupInviteSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var model: InviteModel
     private let existingMember: TripMember?
 
@@ -884,7 +917,14 @@ private struct GroupInviteSheet: View {
     var body: some View {
         NavigationStack {
             InviteShareView(model: model, existingMember: existingMember)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }.disabled(model.isWorking)
+                    }
+                }
         }
+        .interactiveDismissDisabled(model.isWorking)
     }
 }
 
