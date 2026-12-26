@@ -50,6 +50,7 @@ struct MainTabs: View {
                 }
                 .tabItem { Label(tab.title, systemImage: tab.symbol) }
                 .tag(tab)
+                .id(tab)
             }
         }
         .toolbarBackground(.visible, for: .tabBar)

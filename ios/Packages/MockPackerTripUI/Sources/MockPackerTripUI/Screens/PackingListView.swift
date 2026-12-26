@@ -370,27 +370,32 @@ public struct PackingListView: View {
 
     private var packingSearchField: some View {
         let shape = RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
-        return HStack(spacing: MPSpacing.xs) {
+        return HStack(alignment: .center, spacing: MPSpacing.xs) {
             Image(systemName: "magnifyingglass")
+                .font(.body)
                 .foregroundStyle(MPColors.inkSoft)
                 .accessibilityHidden(true)
-            TextField("Search packing items", text: $searchText, axis: .vertical)
-                .font(.body)
+            TextField(
+                "Search packing items",
+                text: $searchText,
+                prompt: Text("Search packing items").foregroundStyle(MPColors.ink),
+                axis: .vertical
+            )
+                .mpFont(.body)
                 .foregroundStyle(MPColors.ink)
-                .lineLimit(1...4)
+                .lineLimit(1...3)
                 .fixedSize(horizontal: false, vertical: true)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 #endif
                 .autocorrectionDisabled()
+                .accessibilityLabel("Search packing items")
         }
         .padding(.horizontal, MPSpacing.sm)
         .padding(.vertical, MPSpacing.sm)
         .frame(minHeight: MPSpacing.minTouchTarget)
         .background(shape.fill(MPColors.surface))
         .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Search packing items")
     }
 
     private func categoryCard(
@@ -410,11 +415,12 @@ public struct PackingListView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(packedInCategory)/\(items.count)")
-                    .mpFont(.caption, weight: .semibold, monospacedDigits: true)
+                    .mpFont(.label, monospacedDigits: true)
                     .foregroundStyle(MPColors.ink)
             }
             .padding(.horizontal, MPSpacing.md)
             .padding(.vertical, MPSpacing.sm)
+            .background(MPColors.surface)
 
             Divider().overlay(MPColors.border)
 
@@ -463,7 +469,7 @@ public struct PackingListView: View {
                     Text(item.name)
                         .mpFont(.body, weight: .medium)
                         .strikethrough(item.packed, color: MPColors.inkSoft)
-                        .foregroundStyle(item.packed ? MPColors.inkSoft : MPColors.ink)
+                        .foregroundStyle(MPColors.ink)
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -527,6 +533,7 @@ public struct PackingListView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 10)
+            .background(MPColors.surface)
 
             // Accessible native Menu for Edit, Quantity, Status, Duplicate, Delete.
             if canContribute {
@@ -659,7 +666,7 @@ private struct MPWrapLayout: Layout {
         var rowHeight: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
             if currentX > 0 && currentX + size.width > maxWidth {
                 currentX = 0
                 currentY += rowHeight + spacing
@@ -681,7 +688,7 @@ private struct MPWrapLayout: Layout {
         var rowHeight: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             if currentX > bounds.minX && currentX + size.width > bounds.maxX {
                 currentX = bounds.minX
                 currentY += rowHeight + spacing

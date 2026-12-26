@@ -12,6 +12,7 @@ public struct MPReadinessRing: View {
     private let lineWidth: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var scaledRingSize: CGFloat = 96
 
     public init(value: Double, size: CGFloat = 96, lineWidth: CGFloat = 8) {
@@ -35,6 +36,26 @@ public struct MPReadinessRing: View {
     }
 
     public var body: some View {
+        Group {
+            if dynamicTypeSize > .large {
+                VStack(spacing: 6) {
+                    ring
+                    percentLabel
+                }
+            } else {
+                ZStack {
+                    ring
+                    percentLabel
+                }
+                .frame(width: drawnSize, height: drawnSize)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Trip readiness")
+        .accessibilityValue("\(Int(clamped.rounded())) percent")
+    }
+
+    private var ring: some View {
         ZStack {
             Circle()
                 .stroke(MPColors.border, lineWidth: lineWidth)
@@ -49,17 +70,16 @@ public struct MPReadinessRing: View {
                 .rotationEffect(.degrees(-90))
                 .animation(MPMotion.revealAnimation(reduceMotion: reduceMotion), value: clamped)
                 .accessibilityHidden(true)
-
-            Text("\(Int(clamped.rounded()))%")
-                .mpFont(.body, weight: .bold, monospacedDigits: true)
-                .foregroundStyle(toneColor)
-                .multilineTextAlignment(.center)
         }
         .frame(width: drawnSize, height: drawnSize)
-        .fixedSize()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Trip readiness")
-        .accessibilityValue("\(Int(clamped.rounded())) percent")
+    }
+
+    private var percentLabel: some View {
+        Text("\(Int(clamped.rounded()))%")
+            .mpFont(.body, weight: .bold, monospacedDigits: true)
+            .foregroundStyle(toneColor)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

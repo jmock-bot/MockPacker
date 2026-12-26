@@ -130,7 +130,7 @@ public struct TripsListView: View {
                     .foregroundStyle(MPColors.inkSoft)
             }
         }
-        .accessibilityElement(children: .combine)
+        .background(MPColors.canvasBase)
     }
 
     private var planTripButton: some View {
@@ -286,14 +286,18 @@ public struct TripsListView: View {
 
             Text("Or tap the invitation link your organizer shared to jump straight into the trip.")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var joinCodeField: some View {
         let shape = RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
-        return TextField("Paste invitation code", text: $joinCode, axis: .vertical)
+        return TextField(
+            "Paste invitation code",
+            text: $joinCode,
+            prompt: Text("Paste invitation code").foregroundStyle(MPColors.ink)
+        )
             .mpFont(.body)
             .foregroundStyle(MPColors.ink)
             .lineLimit(1...3)
@@ -306,7 +310,7 @@ public struct TripsListView: View {
             .frame(minHeight: MPSpacing.minTouchTarget)
             .background(shape.fill(MPColors.surface))
             .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
-            .accessibilityLabel("Invitation code")
+            .accessibilityLabel("Paste invitation code")
     }
 
     private var joinSubmitButton: some View {

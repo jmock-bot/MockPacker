@@ -127,6 +127,9 @@ public struct TripHomeView: View {
         if !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: MPSpacing.xs) {
                 MPSectionHeader("Today’s recommended actions")
+                    .padding(.vertical, MPSpacing.xs)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(MPColors.canvasBase)
                 ForEach(suggestions.prefix(4)) { suggestion in
                     Button {
                         onNavigate(suggestion.destination)
@@ -190,10 +193,10 @@ public struct TripHomeView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(Text(entry.actorName).bold()) \(entry.message)")
                                     .mpFont(.body)
-                                    .foregroundStyle(MPColors.inkSoft)
+                                    .foregroundStyle(MPColors.ink)
                                 Text(TripDateFormatting.relativeTime(from: entry.createdAt))
                                     .mpFont(.caption)
-                                    .foregroundStyle(MPColors.inkSoft)
+                                    .foregroundStyle(MPColors.ink)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -235,6 +238,7 @@ public struct TripHomeView: View {
             Text("\(trip.name) · \(subtitleLocation)")
                 .mpFont(.label)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !departed, let countdown {
@@ -265,10 +269,12 @@ public struct TripHomeView: View {
             Text(TripDateFormatting.dateRange(start: trip.startDate, end: trip.endDate))
                 .mpFont(.body)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MPSpacing.xs)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MPColors.canvasBase)
         .accessibilityIdentifier("trip.home.summary")
     }
 
@@ -295,10 +301,6 @@ public struct TripHomeView: View {
             ("Activities", readiness.breakdown.activityPrep),
         ]
 
-        let columns = dynamicTypeSize > .large
-            ? [GridItem(.flexible(), spacing: MPSpacing.md)]
-            : [GridItem(.adaptive(minimum: 130), spacing: MPSpacing.md)]
-
         return MPCard {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: MPSpacing.md) {
@@ -311,29 +313,52 @@ public struct TripHomeView: View {
                 }
             }
 
-            LazyVGrid(columns: columns, spacing: MPSpacing.sm) {
+            readinessBreakdown(rows)
+                .padding(.top, MPSpacing.xs)
+        }
+    }
+
+    @ViewBuilder
+    private func readinessBreakdown(_ rows: [(String, Int)]) -> some View {
+        if dynamicTypeSize > .large {
+            VStack(alignment: .leading, spacing: MPSpacing.sm) {
                 ForEach(rows, id: \.0) { label, pct in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(label)
-                                .mpFont(.caption, weight: .medium)
-                                .foregroundStyle(MPColors.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 4)
-                            Text("\(pct)%")
-                                .mpFont(.caption, weight: .semibold, monospacedDigits: true)
-                                .foregroundStyle(MPColors.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(Text("\(label) progress"))
-                    .accessibilityValue(Text("\(pct) percent"))
+                    readinessBreakdownRow(label: label, pct: pct)
                 }
             }
-            .padding(.top, MPSpacing.xs)
+        } else {
+            VStack(alignment: .leading, spacing: MPSpacing.sm) {
+                ForEach(Array(stride(from: 0, to: rows.count, by: 2)), id: \.self) { index in
+                    HStack(alignment: .top, spacing: MPSpacing.md) {
+                        readinessBreakdownRow(label: rows[index].0, pct: rows[index].1)
+                        if index + 1 < rows.count {
+                            readinessBreakdownRow(label: rows[index + 1].0, pct: rows[index + 1].1)
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    private func readinessBreakdownRow(label: String, pct: Int) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label)
+                    .mpFont(.label)
+                    .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Text("\(pct)%")
+                    .mpFont(.label, monospacedDigits: true)
+                    .foregroundStyle(MPColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            MPProgressBar(value: Double(pct), tint: MPColors.inkSoft, label: "\(label) progress")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("\(label) progress"))
+        .accessibilityValue(Text("\(pct) percent"))
     }
 
     private var readinessTitle: some View {
@@ -341,10 +366,12 @@ public struct TripHomeView: View {
             Text("Trip Readiness")
                 .mpFont(.body, weight: .bold)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Across packing, shopping, shipping and more")
                 .mpFont(.caption)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -359,6 +386,7 @@ public struct TripHomeView: View {
             }
         }
         .buttonStyle(MPCardButtonStyle())
+        .background(MPColors.surface)
     }
 
     private func chatImportBannerContent(stackedAction: Bool) -> some View {
@@ -369,7 +397,7 @@ public struct TripHomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Paste the chat — we’ll find the dates, spot & crew")
                 .mpFont(.caption)
-                .foregroundStyle(MPColors.inkSoft)
+                .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -377,8 +405,12 @@ public struct TripHomeView: View {
         let action = Text("Try it")
             .mpFont(.label, weight: .semibold)
             .foregroundStyle(MPColors.onAccent)
+            .multilineTextAlignment(.center)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
+            .frame(minWidth: MPSpacing.minTouchTarget, minHeight: MPSpacing.minTouchTarget)
             .background(
                 RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous)
                     .fill(MPColors.accent)
@@ -434,13 +466,13 @@ public struct TripHomeView: View {
                                         if !entry.member.joined && entry.member.role != .owner {
                                             Text("(invited)")
                                                 .mpFont(.caption)
-                                                .foregroundStyle(MPColors.inkSoft)
+                                                .foregroundStyle(MPColors.ink)
                                         }
                                     }
                                     Spacer(minLength: 4)
                                     Text("\(entry.packed)/\(entry.total) · \(entry.percent)%")
                                         .mpFont(.caption, weight: .medium, monospacedDigits: true)
-                                        .foregroundStyle(MPColors.inkSoft)
+                                        .foregroundStyle(MPColors.ink)
                                 }
 
                                 MPProgressBar(

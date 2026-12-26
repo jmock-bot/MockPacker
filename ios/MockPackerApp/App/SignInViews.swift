@@ -21,58 +21,52 @@ struct SignInView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            Form {
-                Section {
-                    brandHeader
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-
-                if model.pendingInvite != nil {
-                    Label("Sign in to open your trip invitation.", systemImage: "envelope.open")
-                        .mpFont(.body)
-                        .foregroundStyle(MPColors.ink)
-                }
-                Section {
-                    EmailField(email: $email)
-                    SecureField("Password", text: $password, prompt: fieldPrompt("Password"))
-                        .textContentType(.password)
-                        .submitLabel(.go)
-                        .onSubmit(signIn)
-                }
-                Section {
-                    SubmitButton(title: "Sign in", isReady: isReady, action: signIn)
-                    MessageRow()
-                }
-                Section {
-                    ForEach(IdentityProvider.allCases, id: \.self) { provider in
-                        Button("Continue with \(provider.rawValue.capitalized)") {
-                            Task { await model.signIn(with: provider) }
-                        }
-                        .mpFont(.body, weight: .semibold)
-                        .frame(minHeight: MPSpacing.minTouchTarget)
+            VStack(spacing: 0) {
+                brandHeader
+                    .padding(.horizontal, MPSpacing.gutter)
+                    .padding(.top, MPSpacing.md)
+                Form {
+                    if model.pendingInvite != nil {
+                        Label("Sign in to open your trip invitation.", systemImage: "envelope.open")
+                            .mpFont(.body)
+                            .foregroundStyle(MPColors.ink)
                     }
-                    NavigationLink("Email me a sign-in link", value: Page.emailLink)
-                        .frame(minHeight: MPSpacing.minTouchTarget)
+                    Section {
+                        EmailField(email: $email)
+                        SecureField("Password", text: $password, prompt: fieldPrompt("Password"))
+                            .textContentType(.password)
+                            .submitLabel(.go)
+                            .onSubmit(signIn)
+                    }
+                    Section {
+                        SubmitButton(title: "Sign in", isReady: isReady, action: signIn)
+                        MessageRow()
+                    }
+                    Section {
+                        ForEach(IdentityProvider.allCases, id: \.self) { provider in
+                            Button("Continue with \(provider.rawValue.capitalized)") {
+                                Task { await model.signIn(with: provider) }
+                            }
+                            .mpFont(.body, weight: .semibold)
+                            .frame(minHeight: MPSpacing.minTouchTarget)
+                        }
+                        NavigationLink("Email me a sign-in link", value: Page.emailLink)
+                            .frame(minHeight: MPSpacing.minTouchTarget)
+                    }
+                    Section {
+                        NavigationLink("Create an account", value: Page.createAccount)
+                            .frame(minHeight: MPSpacing.minTouchTarget)
+                        NavigationLink("Forgot your password?", value: Page.resetPassword)
+                            .frame(minHeight: MPSpacing.minTouchTarget)
+                    }
                 }
-                Section {
-                    NavigationLink("Create an account", value: Page.createAccount)
-                        .frame(minHeight: MPSpacing.minTouchTarget)
-                    NavigationLink("Forgot your password?", value: Page.resetPassword)
-                        .frame(minHeight: MPSpacing.minTouchTarget)
-                }
+                .disabled(model.isWorking)
             }
-            .disabled(model.isWorking)
             .navigationTitle("MockPacker")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("MockPacker")
-                        .font(.headline)
-                        .foregroundStyle(MPColors.ink)
-                }
-            }
             .signInChrome()
+            // The header already shows the name, and bar titles don't grow with Dynamic Type.
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .createAccount: CreateAccountView(email: $email)
@@ -95,17 +89,18 @@ struct SignInView: View {
                 .background(MPColors.accent, in: RoundedRectangle(cornerRadius: MPRadius.md, style: .continuous))
                 .accessibilityHidden(true)
             Text("MockPacker")
-                .font(.title2.weight(.bold))
+                .mpFont(.display)
                 .foregroundStyle(MPColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
             Text("Turning group chats into group trips.")
-                .font(.body)
+                .mpFont(.body)
                 .foregroundStyle(MPColors.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, MPSpacing.sm)
-        .accessibilityElement(children: .combine)
+        .background(MPColors.canvasBase)
     }
 
     private var isReady: Bool { !email.isEmpty && !password.isEmpty }

@@ -21,7 +21,7 @@ public enum MPChipTone: Sendable {
 
     var foregroundColor: Color {
         switch self {
-        case .neutral: return MPColors.inkSoft
+        case .neutral: return MPColors.ink
         case .success: return MPColors.success
         case .warning: return MPColors.warning
         case .danger: return MPColors.danger
@@ -55,8 +55,9 @@ public struct MPChip: View {
         }
         .foregroundStyle(tone.foregroundColor)
         .padding(.horizontal, 10)
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
         .background(Capsule().fill(tone.backgroundColor))
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -103,8 +104,10 @@ public struct MPFilterChip: View {
                 Capsule()
                     .strokeBorder(isSelected ? MPColors.accent : MPColors.border, lineWidth: 1)
             }
+            .fixedSize()
         }
         .buttonStyle(.plain)
+        .fixedSize()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(MPMotion.pressAnimation(reduceMotion: reduceMotion), value: isSelected)
     }
@@ -133,12 +136,16 @@ public struct MPMemberDot: View {
 
     public var body: some View {
         Circle()
-            .fill(MPColors.fromHex(colorHex, fallback: MPColors.inkSoft))
+            .fill(MPColors.fromHex(colorHex, fallback: MPColors.inkSoft).opacity(0.22))
+            .overlay {
+                Circle()
+                    .strokeBorder(MPColors.fromHex(colorHex, fallback: MPColors.inkSoft), lineWidth: 1)
+            }
             .frame(width: size, height: size)
             .overlay {
                 Text(initials)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.white)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(MPColors.ink)
                     .accessibilityHidden(true)
             }
             .accessibilityHidden(true)
@@ -167,7 +174,7 @@ public struct MPMemberChip: View {
         }
         .foregroundStyle(MPColors.ink)
         .padding(.horizontal, 9)
-        .padding(.vertical, 3)
+        .padding(.vertical, 6)
         .background(Capsule().fill(MPColors.surfaceAlt))
     }
 }
