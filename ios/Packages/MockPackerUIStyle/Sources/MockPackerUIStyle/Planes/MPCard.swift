@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Plane 2 content container mirroring `Card` in `src/components/ui.tsx`.
 ///
-/// - Default (`quiet == false`): translucent lifted card with hairline border, warm diffuse
+/// - Default (`quiet == false`): opaque lifted card with hairline border, warm diffuse
 ///   shadow, 1pt top highlight, and optional 3pt identity/status top rule (`edgeColor`).
 /// - Quiet (`quiet == true`): hairline top divider only (no background or shadow) so secondary
 ///   sections do not turn a screen into a stack of identical cards.
