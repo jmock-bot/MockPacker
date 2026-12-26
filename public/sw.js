@@ -9,10 +9,10 @@
  *  - Application data is NOT cached here; Supabase queries always go to the
  *    network so trip data stays in sync across the group.
  */
-// Bumped to v2: the precache list gained the brand webfont, and a renamed cache
-// is what makes existing installs pick it up on next activation.
-const SHELL_CACHE = 'mp-shell-v2';
-const ASSET_CACHE = 'mp-assets-v2';
+// Bumped to v3: the home-screen icons were redrawn, and a renamed cache
+// is what makes existing installs pick them up on next activation.
+const SHELL_CACHE = 'mp-shell-v3';
+const ASSET_CACHE = 'mp-assets-v3';
 
 const PRECACHE = [
   '/',

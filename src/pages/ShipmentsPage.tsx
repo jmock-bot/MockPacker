@@ -6,7 +6,7 @@ import { CARRIERS, carrierName, trackingLink } from '../lib/carriers';
 import { LINK_ERROR, safeLink } from '../lib/safeUrl';
 import { SHIPMENT_STATUSES, SHIPMENT_STATUS_META } from '../lib/statuses';
 import { daysUntil, shortDate } from '../lib/format';
-import { Button, Card, Chip, ConfirmDialog, EmptyState, Field, Modal, SectionTitle, Select, Spinner, TextInput, Warning } from '../components/ui';
+import { Button, Card, Chip, ConfirmDialog, EmptyState, Field, Modal, SectionTitle, Select, Skeleton, SkeletonCard, SkeletonScreen, TextInput, Warning } from '../components/ui';
 import { MemberChip } from '../components/shared';
 import { Icon } from '../components/Icon';
 import type { Shipment, ShipmentStatus } from '../lib/types';
@@ -45,7 +45,17 @@ export function ShipmentsPage() {
         action={<Link to="/trips" className="inline-flex min-h-[44px] items-center text-body font-semibold text-accent underline underline-offset-2">Go to Trips →</Link>}
       />
     );
-  if (loading) return <Spinner label="Loading shipments" />;
+  if (loading)
+    return (
+      <SkeletonScreen label="Loading shipments">
+        <div className="pt-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="mt-3 h-10 w-32" />
+        </div>
+        <SkeletonCard />
+        <SkeletonCard />
+      </SkeletonScreen>
+    );
 
   const hasRisk =
     risk.late.length > 0 || risk.close.length > 0 || risk.noTracking.length > 0 || risk.notOrdered.length > 0;
@@ -133,7 +143,7 @@ export function ShipmentsPage() {
                       {s.order_number && <span className="ml-1.5 text-caption font-normal text-ink-faint">#{s.order_number}</span>}
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <Chip className={meta.chip}>{meta.label}</Chip>
+                      <Chip tone={meta.tone}>{meta.label}</Chip>
                       <Chip tone="neutral">{carrierName(s.carrier)}</Chip>
                       {member && <MemberChip member={member} />}
                       {item && <Chip tone="info"><Icon name="bag" size={12} /> {item.name}</Chip>}
