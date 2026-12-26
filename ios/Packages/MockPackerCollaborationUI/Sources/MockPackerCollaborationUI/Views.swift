@@ -510,11 +510,13 @@ public struct TripCreationView: View {
                         Text(CollaborationSheetDefaults.transportLabel(value)).tag(value)
                     }
                 }
+                .accessibilityIdentifier("trip.transport")
                 Picker("Lodging", selection: $model.draft.lodgingType) {
                     ForEach(Catalog.LODGING_TYPES, id: \.self) { value in
                         Text(CollaborationSheetDefaults.lodgingLabel(value)).tag(value)
                     }
                 }
+                .accessibilityIdentifier("trip.lodging")
                 Toggle("Laundry available", isOn: $model.draft.laundryAvailable)
             }
         case 1:

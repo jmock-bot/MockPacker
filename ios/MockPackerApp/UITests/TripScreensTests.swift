@@ -76,8 +76,8 @@ final class TripScreensTests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Group Road Trip\n")
-        choosePicker("Transport", value: "Drive")
-        choosePicker("Lodging", value: "Staying with friends")
+        choosePicker(identifier: "trip.transport", label: "Transport", value: "Drive")
+        choosePicker(identifier: "trip.lodging", label: "Lodging", value: "Staying with friends")
         tap(app.buttons["Continue"])
         XCTAssertTrue(app.textFields["City"].waitForExistence(timeout: 5))
         tap(app.buttons["Back"])
@@ -133,12 +133,19 @@ final class TripScreensTests: XCTestCase {
         button.tap()
     }
 
-    private func choosePicker(_ label: String, value: String) {
-        let picker = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+    private func choosePicker(identifier: String, label: String, value: String) {
+        // Form pickers expose a button such as "Transport, Flight". The row
+        // label itself is not hittable, and the control can sit below the fold.
+        let identified = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        let picker = identified.waitForExistence(timeout: 2)
+            ? identified
+            : app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "\(label) picker is missing")
+        for _ in 0..<4 where !picker.isHittable {
+            app.swipeUp()
+        }
         picker.tap()
-        let option = app.buttons[value].exists ? app.buttons[value] : app.staticTexts[value]
+        let option = app.buttons[value]
         XCTAssertTrue(option.waitForExistence(timeout: 5), "\(value) is missing")
         option.tap()
     }
