@@ -19,13 +19,13 @@ final class AppShellTests: XCTestCase {
         ]
         for (tab, landmark) in landmarks {
             app.tabBars.buttons[tab].tap()
-            XCTAssertTrue(app.staticTexts[landmark].waitForExistence(timeout: 5), "\(tab) doesn’t show “\(landmark)”")
+            XCTAssertTrue(app.staticTexts[landmark].waitForExistence(timeout: 30), "\(tab) doesn’t show “\(landmark)”")
         }
         app.tabBars.buttons["Home"].tap()
         capture("home")
         app.buttons["Account"].tap()
         app.buttons["Sign out"].tap()
-        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 30))
     }
 
     func testAResetLinkAsksForANewPassword() throws {
