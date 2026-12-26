@@ -387,14 +387,13 @@ public struct PackingListView: View {
                 .textInputAutocapitalization(.never)
                 #endif
                 .autocorrectionDisabled()
+                .accessibilityLabel("Search packing items")
         }
         .padding(.horizontal, MPSpacing.sm)
         .padding(.vertical, MPSpacing.sm)
         .frame(minHeight: MPSpacing.minTouchTarget)
         .background(shape.fill(MPColors.surface))
         .overlay(shape.strokeBorder(MPColors.borderControl, lineWidth: 1))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Search packing items")
     }
 
     private func categoryCard(
