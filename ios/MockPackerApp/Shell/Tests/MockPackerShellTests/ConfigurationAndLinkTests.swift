@@ -28,6 +28,27 @@ struct AppConfigurationTests {
         #expect(throws: AppConfiguration.Problem.productionNotAllowed) { try configuration(["MPSupabaseHost": host]) }
     }
 
+    private func local(_ host: String, key: String = "sb_publishable_test", allowed: Bool = true) throws(AppConfiguration.Problem) -> AppConfiguration {
+        try AppConfiguration(info: [
+            "MPEnvironment": "local", "MPURLScheme": "mockpacker-dev", "MPSupabaseHost": host, "MPSupabasePublishableKey": key,
+        ], allowsLocalServer: allowed)
+    }
+
+    @Test(arguments: ["127.0.0.1:54321", "localhost:54321", "Js-MacBook.local:54321"])
+    func readsLocalServers(host: String) throws {
+        #expect(try local(host).backend == .local(url: URL(string: "http://\(host.lowercased())")!, publishableKey: "sb_publishable_test"))
+    }
+
+    @Test(arguments: ["ffvipaaexshkqqsmhvxf.supabase.co", "example.com", "evil.example/x.local", "a.local.example.com", "me@x.local", "10.0.0.5:54321"])
+    func localNeverMeansTheInternet(host: String) {
+        #expect(throws: AppConfiguration.Problem.invalidHost) { try local(host) }
+    }
+
+    @Test func localIsOnlyForDebugBuilds() {
+        #expect(throws: AppConfiguration.Problem.localNotAllowed) { try local("127.0.0.1:54321", allowed: false) }
+        #expect(throws: AppConfiguration.Problem.notAPublishableKey) { try local("127.0.0.1:54321", key: "sb_secret_x") }
+    }
+
     @Test func refusesBadValues() {
         #expect(throws: AppConfiguration.Problem.notAPublishableKey) { try configuration(["MPSupabasePublishableKey": "sb_secret_x"]) }
         #expect(throws: AppConfiguration.Problem.invalidHost) { try configuration(["MPSupabaseHost": "evil.example/x.supabase.co"]) }

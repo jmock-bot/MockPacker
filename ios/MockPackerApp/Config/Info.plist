@@ -21,6 +21,13 @@
 	<string>$(MP_SUPABASE_PUBLISHABLE_KEY)</string>
 	<key>MPURLScheme</key>
 	<string>$(MP_URL_SCHEME)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connects test builds to a MockPacker server on your own computer.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

@@ -31,6 +31,22 @@ final class ConfigurationTests: XCTestCase {
     XCTAssertThrowsError(
       try Environment(project: good, netlify: good, publishableKey: "not_publishable"))
   }
+  func testLocalMeansThisComputer() throws {
+    for good in ["http://127.0.0.1:54321", "http://localhost:54321", "http://mac.local:54321"] {
+      XCTAssertNoThrow(
+        try Environment(local: URL(string: good)!, publishableKey: "sb_publishable_fixture"))
+    }
+    for bad in [
+      "https://ffvipaaexshkqqsmhvxf.supabase.co", "http://ffvipaaexshkqqsmhvxf.supabase.co",
+      "http://mac.local.example.com", "http://example.com", "http://a@mac.local",
+      "http://mac.local/path",
+    ] {
+      XCTAssertThrowsError(
+        try Environment(local: URL(string: bad)!, publishableKey: "sb_publishable_fixture"))
+    }
+    XCTAssertThrowsError(
+      try Environment(local: URL(string: "http://127.0.0.1")!, publishableKey: "sb_secret_x"))
+  }
   func testOnlyExpectedCallbacks() throws {
     let callback = URL(string: "mockpacker://auth/callback")!
     let reset = URL(string: "mockpacker://auth/reset")!

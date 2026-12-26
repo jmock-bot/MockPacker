@@ -3,14 +3,15 @@
 Native SwiftUI app. Architecture, package owners and open decisions are in
 [ADR 0002](../docs/adr/0002-swiftui-app.md).
 
-It runs on a sample account with made-up trips. Everything you change is gone when the
-app closes or you sign out, and nothing reaches the website or its database.
+By default it runs on a sample account with made-up trips. Everything you change is gone
+when the app closes or you sign out. It can also use real accounts and saved trips on a
+[server on your own Mac](#use-a-real-server). Nothing reaches the website or its database.
 
 **Works:** sign-in screens, trips, planning a trip, importing a chat, the packing list, the
 dashboard, the group, invitations and chat.
 
-**Not yet:** real accounts, offline use, Days, Bag, Shipments, deleting a trip, changing a
-role, and removing a member.
+**Not yet:** the live website's accounts, Apple and Google sign-in, live updates, offline
+use, Days, Bag, Shipments, deleting a trip, changing a role, and removing a member.
 
 ## Run it
 
@@ -33,6 +34,31 @@ Release / TestFlight builds use `MockPacker Preview`, `0.2.0 (1)`, and `mockpack
 The privacy manifest is `Config/PrivacyInfo.xcprivacy`.
 `ITSAppUsesNonExemptEncryption` is set to `NO` for HTTPS and Apple cryptography; the owner must confirm that answer before TestFlight.
 
+## Use a real server
+
+This starts a private copy of the MockPacker database on your Mac. It has no connection to
+the website, and every account in it is one you make up.
+
+1. Install and open [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), and install [Node](https://nodejs.org).
+2. In the repository folder, run `npx supabase start`. The first time downloads a few
+   gigabytes. At the end it shows a key that starts with `sb_publishable_`.
+3. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`, take out the `//` in
+   front of the three `local` lines, and paste your key.
+4. Run the app from Xcode. The banner should say “Test server”. Create an account with any
+   made-up email address and a password of 8 or more characters. It works right away.
+
+- **Emails** never leave your Mac. Read them at <http://127.0.0.1:54324>. To use a sign-in
+  or reset link, open it in the simulator: `xcrun simctl openurl booted "<link>"`.
+- **On an iPhone** on the same Wi-Fi, use your Mac's name as the host, for example
+  `your-mac-name.local:54321`, and allow local network access when asked. Email links only
+  work in the simulator.
+- **Anyone on your Wi-Fi** can reach this server while it runs, and its keys are the same
+  on every computer. Use made-up information only, and stop it with `npx supabase stop`.
+- **Start over** with `npx supabase db reset`, which deletes every local account and trip.
+- Never run `supabase link` or `supabase db push` here. Those reach hosted projects.
+
+Release builds refuse a local server.
+
 ## Check it
 
 ```bash
@@ -46,6 +72,13 @@ xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
 
 The first two also run on Linux. iPhone simulator tests, CollaborationUI package tests,
 and the accessibility audit run on GitHub Actions macOS runners.
+
+To test the real client against the local server, with two accounts:
+
+```bash
+MP_LOCAL_SUPABASE_URL=http://127.0.0.1:54321 MP_LOCAL_SUPABASE_KEY=sb_publishable_... \
+  swift test --package-path ios/Packages/MockPackerData --filter LocalServerTests
+```
 
 ## Add your package's work
 

@@ -28,6 +28,8 @@ func selectFirstTrip(auth: NativeAuth) async throws -> (Trip, [PackingItem])? {
 }
 ```
 
+In the app, use `LiveTripServices` instead of activating trips by hand. It gives each trip its own Gateway, so opening one trip doesn't stop work on another, and it creates trips through `create_trip` (migration 008).
+
 This example shows one page, not an offline seed. Page to exhaustion for complete lists. Keep the selected handle with its screen. Activation invalidates old handles, listeners and caches. Clear rendered state and cancel tasks on switch, sign-out, membership loss or stream termination. Lock the checklist before switching. Call logout(userID:) for the departing user even if no trip was opened, retrying any failed purge. Never log SDK errors, callback codes, signed URLs, invite values or chat.
 
 ## Contract inventory
@@ -39,7 +41,7 @@ This example shows one page, not an offline seed. Page to exhaustion for complet
 - WeatherService and ShoppingService preserve unavailable states, including nil fields, a 16-day provider window, no network call outside that window and no invented carrier statuses. LocalDate is a destination civil label; the provider horizon uses UTC day boundaries. Maximum client trip span is 366 days. Product searches have a 500 ms minimum interval. No client throttle replaces server quotas.
 - MediaService checks membership before signed URL reuse. Keep only an in-memory, scope-bound cache of up to 64 links, refreshed after 840 s for a 900 s lifetime. Never use a shared image cache. Upload is Apple ImageIO only: flatten a still, strip metadata, limit both input and output to 15 MiB. No temporary files. Delete storage objects separately from any database row, with server authorization.
 - CoreBridge translates typed dates, UUIDs, status enums, nullable weather, themes, outfits, shipments, packing, travelers and imported lines without modifying the original engines. Callers supply trip-day count, international status and generated-item assignments. Core results remain engine values, not separate wire DTOs.
-- TripCreation implements AtomicTripCreationService but public construction fails closed. Retain the original validated draft and request UUID across interruption. The local receipt stores a payload digest and optional result, not the draft. The mock ledger exercises lost replies; it is not a server. ChecklistStore (#29) uses OfflineChecklistService and the shared DTOs. No CapabilityService probe or active atomic RPC exists. Require verified #16 transactions, stable client references, current permissions, retained request ledger and item revisions before enabling either workflow.
+- TripCreation implements AtomicTripCreationService through `LiveTripServices`; without a server it fails closed. Retain the original validated draft and request UUID across interruption. The local receipt stores a payload digest and optional result, not the draft. The mock ledger exercises lost replies; it is not a server. ChecklistStore (#29) uses OfflineChecklistService and the shared DTOs. No CapabilityService probe exists. A server without migration 008 answers missingCapability. Require verified #16 transactions, stable client references, current permissions, retained request ledger and item revisions before enabling either workflow.
 
 ## Remaining evidence
 
