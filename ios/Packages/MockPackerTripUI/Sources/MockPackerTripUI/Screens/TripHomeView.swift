@@ -236,8 +236,9 @@ public struct TripHomeView: View {
 
         return VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("\(trip.name) · \(subtitleLocation)")
-                .font(.subheadline.weight(.semibold))
+                .mpFont(.label)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !departed, let countdown {
@@ -266,8 +267,9 @@ public struct TripHomeView: View {
             }
 
             Text(TripDateFormatting.dateRange(start: trip.startDate, end: trip.endDate))
-                .font(.body)
+                .mpFont(.body)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MPSpacing.xs)
@@ -362,12 +364,14 @@ public struct TripHomeView: View {
     private var readinessTitle: some View {
         VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("Trip Readiness")
-                .font(.body.weight(.bold))
+                .mpFont(.body, weight: .bold)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Across packing, shopping, shipping and more")
-                .font(.caption)
+                .mpFont(.caption)
                 .foregroundStyle(MPColors.ink)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

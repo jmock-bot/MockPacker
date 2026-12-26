@@ -95,7 +95,7 @@ public struct MPButtonStyle: ButtonStyle {
 
             ZStack {
                 configuration.label
-                    .font(size == .sm ? .subheadline.weight(.semibold) : .body.weight(.semibold))
+                    .mpFont(size == .sm ? .label : .body, weight: .semibold)
                     .opacity(isBusy ? 0 : 1)
 
                 if isSuccess {
@@ -209,7 +209,7 @@ public struct MPButton: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(size == .sm ? .subheadline.weight(.semibold) : .body.weight(.semibold))
+                    .mpFont(size == .sm ? .label : .body, weight: .semibold)
                     .multilineTextAlignment(.center)
                     .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)

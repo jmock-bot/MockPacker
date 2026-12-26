@@ -80,6 +80,7 @@ public struct MPCardButtonStyle: ButtonStyle {
         let padding: EdgeInsets
 
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
@@ -87,7 +88,7 @@ public struct MPCardButtonStyle: ButtonStyle {
                 .padding(padding)
                 .mpContentSurface(cornerRadius: cornerRadius)
                 .scaleEffect(configuration.isPressed && !reduceMotion ? MPMotion.pressScale : 1.0)
-                .opacity(configuration.isPressed ? 0.94 : 1.0)
+                .opacity(isEnabled ? (configuration.isPressed ? 0.94 : 1.0) : 0.55)
                 .animation(MPMotion.pressAnimation(reduceMotion: reduceMotion), value: configuration.isPressed)
         }
     }

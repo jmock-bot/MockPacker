@@ -243,7 +243,7 @@ public struct PackingListView: View {
     private func packingHeroBlock(packedCount: Int, total: Int, pct: Double) -> some View {
         VStack(alignment: .leading, spacing: MPSpacing.xxs) {
             Text("Packing")
-                .font(.subheadline.weight(.semibold))
+                .mpFont(.label)
                 .foregroundStyle(MPColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -263,14 +263,14 @@ public struct PackingListView: View {
 
     private func packingCountNumeral(_ packedCount: Int) -> some View {
         Text("\(packedCount)")
-            .font(.largeTitle.weight(.bold))
+            .mpFont(.display, monospacedDigits: true)
             .foregroundStyle(MPColors.ink)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private func packingCountCaption(total: Int, pct: Double) -> some View {
         Text("of \(total) packed · \(Int(pct.rounded()))%")
-            .font(.body.weight(.semibold))
+            .mpFont(.body, weight: .semibold, monospacedDigits: true)
             .foregroundStyle(MPColors.ink)
             .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
@@ -378,11 +378,13 @@ public struct PackingListView: View {
             TextField(
                 "Search packing items",
                 text: $searchText,
-                prompt: Text("Search packing items").foregroundStyle(MPColors.ink)
+                prompt: Text("Search packing items").foregroundStyle(MPColors.ink),
+                axis: .vertical
             )
-                .font(.body)
+                .mpFont(.body)
                 .foregroundStyle(MPColors.ink)
-                .lineLimit(1)
+                .lineLimit(1...3)
+                .fixedSize(horizontal: false, vertical: true)
                 #if os(iOS)
                 .textInputAutocapitalization(.never)
                 #endif
@@ -664,7 +666,7 @@ private struct MPWrapLayout: Layout {
         var rowHeight: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
             if currentX > 0 && currentX + size.width > maxWidth {
                 currentX = 0
                 currentY += rowHeight + spacing
@@ -686,7 +688,7 @@ private struct MPWrapLayout: Layout {
         var rowHeight: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             if currentX > bounds.minX && currentX + size.width > bounds.maxX {
                 currentX = bounds.minX
                 currentY += rowHeight + spacing

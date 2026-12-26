@@ -126,6 +126,7 @@ final class AccessibilityTests: XCTestCase {
         for _ in 0..<6 {
             try check(.contrast, screen: screen, visibleContrastOnly: true)
             app.swipeUp()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         }
         try check(.contrast, screen: screen, visibleContrastOnly: true)
         scrollToTop()

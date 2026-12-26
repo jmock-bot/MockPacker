@@ -130,7 +130,7 @@ public struct TripsListView: View {
                     .foregroundStyle(MPColors.inkSoft)
             }
         }
-        .accessibilityElement(children: .combine)
+        .background(MPColors.canvasBase)
     }
 
     private var planTripButton: some View {
@@ -298,9 +298,10 @@ public struct TripsListView: View {
             text: $joinCode,
             prompt: Text("Paste invitation code").foregroundStyle(MPColors.ink)
         )
-            .font(.body)
+            .mpFont(.body)
             .foregroundStyle(MPColors.ink)
-            .lineLimit(1)
+            .lineLimit(1...3)
+            .fixedSize(horizontal: false, vertical: true)
             .autocorrectionDisabled()
             #if os(iOS)
             .textInputAutocapitalization(.never)

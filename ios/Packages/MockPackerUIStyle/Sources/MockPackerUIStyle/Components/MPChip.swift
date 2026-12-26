@@ -57,6 +57,7 @@ public struct MPChip: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(Capsule().fill(tone.backgroundColor))
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -103,8 +104,10 @@ public struct MPFilterChip: View {
                 Capsule()
                     .strokeBorder(isSelected ? MPColors.accent : MPColors.border, lineWidth: 1)
             }
+            .fixedSize()
         }
         .buttonStyle(.plain)
+        .fixedSize()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(MPMotion.pressAnimation(reduceMotion: reduceMotion), value: isSelected)
     }
@@ -133,16 +136,16 @@ public struct MPMemberDot: View {
 
     public var body: some View {
         Circle()
-            .fill(MPColors.fromHex(colorHex, fallback: MPColors.inkSoft))
+            .fill(MPColors.fromHex(colorHex, fallback: MPColors.inkSoft).opacity(0.22))
             .overlay {
                 Circle()
-                    .fill(Color.black.opacity(0.28))
+                    .strokeBorder(MPColors.fromHex(colorHex, fallback: MPColors.inkSoft), lineWidth: 1)
             }
             .frame(width: size, height: size)
             .overlay {
                 Text(initials)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.white)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(MPColors.ink)
                     .accessibilityHidden(true)
             }
             .accessibilityHidden(true)
