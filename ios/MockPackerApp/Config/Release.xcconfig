@@ -1,0 +1,10 @@
+// Release / TestFlight settings. Debug keeps the values in Base.xcconfig.
+// Pin every identity value after the include so a developer's Local.xcconfig
+// can supply DEVELOPMENT_TEAM without leaking a personal bundle ID or environment.
+#include "Base.xcconfig"
+
+MP_BUNDLE_ID = com.mockpacker.app
+MP_ENVIRONMENT = preview
+MP_SUPABASE_HOST =
+MP_SUPABASE_PUBLISHABLE_KEY =
+MP_URL_SCHEME = mockpacker

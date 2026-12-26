@@ -25,9 +25,12 @@
 		4D5000000000000000000006 /* MockPackerApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MockPackerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D5000000000000000000007 /* MockPackerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MockPackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 
+		4D5000000000000000000047 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4D5000000000000000000054 /* PrivacyInfo.xcprivacy */; };
 		4D5000000000000000000050 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		4D5000000000000000000051 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4D5000000000000000000052 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
+		4D5000000000000000000054 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		4D5000000000000000000055 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 
 		4D5000000000000000000004 /* MockPackerApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -76,7 +79,9 @@
 			isa = PBXGroup;
 			children = (
 				4D5000000000000000000050 /* Base.xcconfig */,
+				4D5000000000000000000055 /* Release.xcconfig */,
 				4D5000000000000000000051 /* Info.plist */,
+				4D5000000000000000000054 /* PrivacyInfo.xcprivacy */,
 				4D5000000000000000000052 /* Local.xcconfig.example */,
 			);
 			path = Config;
@@ -187,6 +192,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4D5000000000000000000047 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -240,7 +246,7 @@
 		};
 		4D5000000000000000000019 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 4D5000000000000000000050 /* Base.xcconfig */;
+			baseConfigurationReference = 4D5000000000000000000055 /* Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ENABLE_MODULES = YES;
@@ -287,12 +293,12 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "MockPacker Dev";
+				INFOPLIST_KEY_CFBundleDisplayName = "MockPacker Preview";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(MP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};

@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+import MockPackerCore
 import MockPackerUIStyle
 import SwiftUI
 #if canImport(UIKit)
@@ -80,9 +81,9 @@ public struct CollaborationGroupView: View {
                     }
                     .buttonStyle(.plain)
                     NavigationLink {
-                        ChatView(model: ChatModel(
+                        GroupChatDestination(
                             chat: services.chat, tripID: tripID,
-                            myRole: myRole, currentUserID: currentUserID))
+                            myRole: myRole, currentUserID: currentUserID)
                     } label: {
                         groupRow(title: "Group chat", systemImage: "bubble.left.and.bubble.right")
                     }
@@ -127,19 +128,13 @@ public struct CollaborationGroupView: View {
         }
         .task { await groupModel.load() }
         .sheet(isPresented: $showsCreate) {
-            NavigationStack {
-                TripCreationView(model: TripCreationModel(trips: services.trips))
-            }
+            GroupTripCreationSheet(services: services)
         }
         .sheet(isPresented: $showsImport) {
-            NavigationStack {
-                ChatImportView(model: ChatImportModel(services: services))
-            }
+            GroupChatImportSheet(services: services)
         }
         .sheet(isPresented: $showsInvite) {
-            NavigationStack {
-                InviteShareView(model: InviteModel(invites: services.invites, tripID: tripID))
-            }
+            GroupInviteSheet(services: services, tripID: tripID)
         }
     }
 
@@ -214,6 +209,7 @@ public struct MembersView: View {
                             if !member.joined {
                                 Button("Invite link") { inviteTarget = member }
                                     .font(.caption)
+                                    .buttonStyle(.borderless)
                             }
                             Menu(member.role.label) {
                                 ForEach(TripRole.invitable, id: \.self) { role in
@@ -222,6 +218,7 @@ public struct MembersView: View {
                                     }
                                 }
                             }
+                            .buttonStyle(.borderless)
                             .accessibilityLabel("\(member.name) role")
                         }
                     }
@@ -244,11 +241,7 @@ public struct MembersView: View {
         }
         .task { await model.load() }
         .sheet(item: $inviteTarget) { member in
-            NavigationStack {
-                InviteShareView(
-                    model: InviteModel(invites: services.invites, tripID: tripID),
-                    existingMember: member)
-            }
+            GroupInviteSheet(services: services, tripID: tripID, existingMember: member)
         }
     }
 }
@@ -475,6 +468,7 @@ public struct TripCreationView: View {
                         if model.step > 0 {
                             Button("Back") { model.back() }
                                 .disabled(model.isWorking)
+                                .buttonStyle(.borderless)
                         }
                         Spacer()
                         if model.isLastStep {
@@ -482,8 +476,10 @@ public struct TripCreationView: View {
                                 Task { await model.submit() }
                             }
                             .disabled(model.isWorking)
+                            .buttonStyle(.borderless)
                         } else {
                             Button("Continue") { model.next() }
+                                .buttonStyle(.borderless)
                         }
                     }
                 }
@@ -510,17 +506,17 @@ public struct TripCreationView: View {
                 DatePicker("Return", selection: dateBinding(\.endDate),
                            displayedComponents: .date)
                 Picker("Transport", selection: $model.draft.transport) {
-                    Text("Flight").tag("flight")
-                    Text("Drive").tag("drive")
-                    Text("Train").tag("train")
-                    Text("Other").tag("other")
+                    ForEach(Catalog.TRANSPORTS, id: \.self) { value in
+                        Text(CollaborationSheetDefaults.transportLabel(value)).tag(value)
+                    }
                 }
+                .accessibilityIdentifier("trip.transport")
                 Picker("Lodging", selection: $model.draft.lodgingType) {
-                    Text("Hotel").tag("hotel")
-                    Text("Rental").tag("rental")
-                    Text("Staying with friends").tag("friends")
-                    Text("Other").tag("other")
+                    ForEach(Catalog.LODGING_TYPES, id: \.self) { value in
+                        Text(CollaborationSheetDefaults.lodgingLabel(value)).tag(value)
+                    }
                 }
+                .accessibilityIdentifier("trip.lodging")
                 Toggle("Laundry available", isOn: $model.draft.laundryAvailable)
             }
         case 1:
@@ -630,10 +626,8 @@ public struct ChatImportView: View {
                 Section("Check our guesses") {
                     TextField("Trip name", text: $model.draft.name)
                     TextField("City", text: $model.draft.city)
-                    DatePicker("Departure", selection: dateBinding(\.startDate),
-                               displayedComponents: .date)
-                    DatePicker("Return", selection: dateBinding(\.endDate),
-                               displayedComponents: .date)
+                    importDateRow("Departure", keyPath: \.startDate)
+                    importDateRow("Return", keyPath: \.endDate)
                 }
                 Section("Travelers we spotted") {
                     ForEach($model.draft.travelers) { $traveler in
@@ -659,6 +653,10 @@ public struct ChatImportView: View {
                         .foregroundStyle(MPColors.inkSoft)
                     if let error = model.errorMessage {
                         ErrorBanner(message: error)
+                    } else if let reason = model.createBlockedReason {
+                        Text(reason)
+                            .font(.footnote)
+                            .foregroundStyle(MPColors.inkSoft)
                     }
                     Button(model.isWorking ? "Creating…" : "Create trip") {
                         Task { await model.create() }
@@ -687,6 +685,22 @@ public struct ChatImportView: View {
         }
         .navigationTitle("Create from a chat")
         .collaborationChrome()
+    }
+
+    /// Missing import dates stay unset. A picker that already shows today
+    /// would look chosen and might not save if the person leaves today.
+    @ViewBuilder
+    private func importDateRow(_ title: String, keyPath: WritableKeyPath<TripDraft, Date?>) -> some View {
+        if model.draft[keyPath: keyPath] != nil {
+            DatePicker(title, selection: dateBinding(keyPath), displayedComponents: .date)
+        } else {
+            LabeledContent(title) {
+                Button("Choose date") {
+                    model.draft[keyPath: keyPath] = Date()
+                }
+                .buttonStyle(.borderless)
+            }
+        }
     }
 
     private func dateBinding(_ keyPath: WritableKeyPath<TripDraft, Date?>) -> Binding<Date> {
@@ -838,6 +852,105 @@ public struct ChatView: View {
                 .foregroundStyle(MPColors.inkSoft)
                 .padding()
         }
+    }
+}
+
+// MARK: - Group tab sheets
+// Each sheet keeps its screen's model in `@State`, so a refresh behind it
+// can't reset a form. Matches the app-owned sheets in TripSheets.swift.
+
+@MainActor
+private struct GroupTripCreationSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var model: TripCreationModel
+
+    init(services: CollaborationServices) {
+        _model = State(initialValue: CollaborationSheetDefaults.tripCreationModel(trips: services.trips))
+    }
+
+    var body: some View {
+        NavigationStack {
+            TripCreationView(model: model)
+                // Back and Continue share a row. With the default style, a tap on one presses both.
+                .buttonStyle(.borderless)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if model.created == nil {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }.disabled(model.isWorking)
+                        }
+                    }
+                }
+        }
+        .interactiveDismissDisabled()
+    }
+}
+
+@MainActor
+private struct GroupChatImportSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var model: ChatImportModel
+
+    init(services: CollaborationServices) {
+        _model = State(initialValue: ChatImportModel(services: services))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ChatImportView(model: model)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if !isCreated {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }.disabled(model.isWorking)
+                        }
+                    }
+                }
+        }
+        .interactiveDismissDisabled()
+    }
+
+    private var isCreated: Bool {
+        if case .created = model.phase { true } else { false }
+    }
+}
+
+@MainActor
+private struct GroupInviteSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var model: InviteModel
+    private let existingMember: TripMember?
+
+    init(services: CollaborationServices, tripID: String, existingMember: TripMember? = nil) {
+        _model = State(initialValue: InviteModel(invites: services.invites, tripID: tripID))
+        self.existingMember = existingMember
+    }
+
+    var body: some View {
+        NavigationStack {
+            InviteShareView(model: model, existingMember: existingMember)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }.disabled(model.isWorking)
+                    }
+                }
+        }
+        .interactiveDismissDisabled(model.isWorking)
+    }
+}
+
+@MainActor
+private struct GroupChatDestination: View {
+    @State private var model: ChatModel
+
+    init(chat: any ChatServicing, tripID: String, myRole: TripRole, currentUserID: String?) {
+        _model = State(initialValue: ChatModel(
+            chat: chat, tripID: tripID, myRole: myRole, currentUserID: currentUserID))
+    }
+
+    var body: some View {
+        ChatView(model: model)
     }
 }
 

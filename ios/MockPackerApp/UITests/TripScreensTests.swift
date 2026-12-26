@@ -67,6 +67,44 @@ final class TripScreensTests: XCTestCase {
         wait(for: [expectation(for: selected, evaluatedWith: home)], timeout: 30)
     }
 
+    func testGroupPlanTripKeepsStepAndDraft() {
+        app.launch()
+        app.signIn()
+        app.tabBars.buttons["Group"].tap()
+        tap(app.buttons["Plan a trip"])
+        let name = app.textFields["Trip name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Group Road Trip\n")
+        choosePicker(identifier: "trip.transport", label: "Transport", value: "Drive")
+        choosePicker(identifier: "trip.lodging", label: "Lodging", value: "Staying with friends")
+        tap(app.buttons["Continue"])
+        XCTAssertTrue(app.textFields["City"].waitForExistence(timeout: 5))
+        tap(app.buttons["Back"])
+        XCTAssertTrue(app.textFields["Trip name"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Trip name"].value as? String, "Group Road Trip")
+
+        name.tap()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.textFields["Trip name"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Trip name"].value as? String, "Group Road Trip")
+        capture("group-plan-trip")
+    }
+
+    func testGroupInviteLinkOpensOnlyTheInviteSheet() {
+        app.launch()
+        app.signIn()
+        app.tabBars.buttons["Group"].tap()
+        tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "joined")).firstMatch)
+        let invite = app.buttons["Invite link"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 5))
+        invite.tap()
+        XCTAssertTrue(app.staticTexts["Get a fresh invitation link for Priya."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Organizer"].exists)
+        capture("group-invite-link")
+    }
+
     func testSendAGroupMessage() {
         app.launch()
         app.signIn()
@@ -93,5 +131,22 @@ final class TripScreensTests: XCTestCase {
     private func tap(_ button: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: 30), "\(button) is missing")
         button.tap()
+    }
+
+    private func choosePicker(identifier: String, label: String, value: String) {
+        // Form pickers expose a button such as "Transport, Flight". The row
+        // label itself is not hittable, and the control can sit below the fold.
+        let identified = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        let picker = identified.waitForExistence(timeout: 2)
+            ? identified
+            : app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), "\(label) picker is missing")
+        for _ in 0..<4 where !picker.isHittable {
+            app.swipeUp()
+        }
+        picker.tap()
+        let option = app.buttons[value]
+        XCTAssertTrue(option.waitForExistence(timeout: 5), "\(value) is missing")
+        option.tap()
     }
 }

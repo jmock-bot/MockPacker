@@ -26,6 +26,12 @@ To try an invitation, sign in, then run
 On your own iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`
 and follow the notes in it. A free Apple ID works for this; the install lasts 7 days.
 Don't sign with the real bundle ID, `com.mockpacker.app`, from a free account. Never commit signing files or team IDs: this repository is public.
+`DEVELOPMENT_TEAM` stays empty in `Config/Base.xcconfig` so automatic signing can pick the local team.
+
+Debug builds keep the display name `MockPacker Dev`, version `0.1.0 (1)`, and URL scheme `mockpacker-dev`.
+Release / TestFlight builds use `MockPacker Preview`, `0.2.0 (1)`, and `mockpacker` (`Config/Release.xcconfig`).
+The privacy manifest is `Config/PrivacyInfo.xcprivacy`.
+`ITSAppUsesNonExemptEncryption` is set to `NO` for HTTPS and Apple cryptography; the owner must confirm that answer before TestFlight.
 
 ## Check it
 
@@ -38,7 +44,8 @@ xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-The first two also run on Linux.
+The first two also run on Linux. iPhone simulator tests, CollaborationUI package tests,
+and the accessibility audit run on GitHub Actions macOS runners.
 
 ## Add your package's work
 
@@ -50,6 +57,18 @@ The first two also run on Linux.
 - Leave the Xcode project alone. If you need a change there, or a new place to plug
   in a screen (`App/MainTabs.swift`), ask in issue #20.
 - Don't read or write session tokens outside `MockPackerData`, and never log them.
+
+## TestFlight (owner)
+
+These steps stay with the Apple Developer account holder:
+
+1. Enroll the paid Apple Developer team and set `DEVELOPMENT_TEAM` only in uncommitted `Local.xcconfig`. Release archives pin `com.mockpacker.app` and `preview` even if `Local.xcconfig` has a personal bundle ID.
+2. Register the App ID `com.mockpacker.app`. The `mockpacker` URL scheme lives in `Info.plist`; Apple does not reserve custom schemes.
+3. Confirm the encryption answer (`ITSAppUsesNonExemptEncryption`).
+4. In Xcode, archive a Release build and upload it to App Store Connect.
+5. Internal testers must be App Store Connect users. External testers need [Beta App Review for the first build](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/).
+6. Fill in App Store Connect privacy answers from `PrivacyInfo.xcprivacy`. The current preview build does not collect account data; update the manifest before a staging or production backend ships.
+7. Bump `CURRENT_PROJECT_VERSION` for each new TestFlight upload.
 
 ## Undo
 

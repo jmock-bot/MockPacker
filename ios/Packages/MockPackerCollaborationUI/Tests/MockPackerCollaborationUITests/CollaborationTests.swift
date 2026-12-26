@@ -1,3 +1,4 @@
+import MockPackerCore
 import XCTest
 @testable import MockPackerCollaborationUI
 
@@ -111,6 +112,47 @@ final class TripCreationTests: XCTestCase {
         XCTAssertEqual(model.step, 0)
         XCTAssertEqual(model.errorMessage, "Give the trip a name.")
     }
+
+    func testDraftDefaultsMatchPackingCatalog() {
+        let draft = TripDraft()
+        XCTAssertEqual(draft.transport, "flight")
+        XCTAssertEqual(draft.lodgingType, "hotel")
+        XCTAssertTrue(Catalog.TRANSPORTS.contains("car"))
+        XCTAssertTrue(Catalog.LODGING_TYPES.contains("family/friends"))
+        XCTAssertFalse(Catalog.TRANSPORTS.contains("drive"))
+        XCTAssertFalse(Catalog.LODGING_TYPES.contains("friends"))
+        XCTAssertEqual(CollaborationSheetDefaults.transportLabel("car"), "Drive")
+        XCTAssertEqual(CollaborationSheetDefaults.lodgingLabel("family/friends"), "Staying with friends")
+    }
+
+    func testSheetDefaultsMatchTheDatesThePickersShow() {
+        let today = date(2026, 12, 24)
+        let model = CollaborationSheetDefaults.tripCreationModel(
+            trips: MockCollaborationServices(), today: { today })
+        XCTAssertEqual(model.draft.startDate, today)
+        XCTAssertEqual(model.draft.endDate, today)
+
+        model.draft.name = "Lisbon Getaway"
+        model.next()
+        XCTAssertNil(model.errorMessage)
+        XCTAssertEqual(model.step, 1)
+    }
+
+    func testSubmitSavesCatalogTransportAndLodging() async {
+        let mock = MockCollaborationServices()
+        let model = CollaborationSheetDefaults.tripCreationModel(
+            trips: mock, today: { self.date(2026, 12, 24) })
+        model.draft.name = "Road trip"
+        model.draft.city = "Austin"
+        model.draft.transport = "car"
+        model.draft.lodgingType = "family/friends"
+        await model.submit()
+        XCTAssertEqual(model.created?.name, "Road trip")
+        XCTAssertEqual(mock.createdDrafts.first?.transport, "car")
+        XCTAssertEqual(mock.createdDrafts.first?.lodgingType, "family/friends")
+        XCTAssertNotEqual(mock.createdDrafts.first?.transport, "drive")
+        XCTAssertNotEqual(mock.createdDrafts.first?.lodgingType, "friends")
+    }
 }
 
 @MainActor
@@ -130,6 +172,27 @@ final class ChatImportTests: XCTestCase {
         XCTAssertEqual(trip.name, "Lisbon Crew")
         XCTAssertEqual(seed, .seeded(lineCount: 4, truncatedToNewest: false))
         XCTAssertEqual(mock.seededLines.first?.authorName, "Maya")
+    }
+
+    func testMissingImportDatesStayUnsetAndBlockCreate() {
+        let mock = MockCollaborationServices()
+        let model = ChatImportModel(services: mock.services)
+        model.rawText = "Maya: packing soon\nJon: same"
+        model.parseAndContinue()
+        model.draft.name = "Weekend"
+        model.draft.city = "Austin"
+        XCTAssertNil(model.draft.startDate)
+        XCTAssertNil(model.draft.endDate)
+        XCTAssertFalse(model.canCreate)
+        XCTAssertEqual(model.createBlockedReason, "Choose the departure and return dates.")
+
+        model.draft.startDate = Date().addingTimeInterval(86_400)
+        XCTAssertFalse(model.canCreate)
+        XCTAssertEqual(model.createBlockedReason, "Choose the departure and return dates.")
+
+        model.draft.endDate = Date().addingTimeInterval(2 * 86_400)
+        XCTAssertTrue(model.canCreate)
+        XCTAssertNil(model.createBlockedReason)
     }
 
     func testSeedFailureIsPartialResultNotCreationFailure() async {
