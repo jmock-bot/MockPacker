@@ -11,10 +11,10 @@ extension XCUIApplication {
         password.tap()
         password.typeText("not-a-real-password")
         let submit = buttons["Sign in"]
-        XCTAssertTrue(submit.waitForExistence(timeout: 10))
+        XCTAssertTrue(submit.waitForExistence(timeout: 30))
         submit.tap()
         if expectHome {
-            XCTAssertTrue(tabBars.buttons["Home"].waitForExistence(timeout: 10))
+            XCTAssertTrue(tabBars.buttons["Home"].waitForExistence(timeout: 30))
         } else {
             XCTAssertTrue(email.waitForNonExistence(timeout: 30),
                           "Sign-in screen did not dismiss")

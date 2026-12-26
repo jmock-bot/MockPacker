@@ -65,14 +65,10 @@ struct SignInView: View {
             .disabled(model.isWorking)
             .navigationTitle("MockPacker")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("MockPacker")
-                        .font(.headline)
-                        .foregroundStyle(MPColors.ink)
-                }
-            }
             .signInChrome()
+            // The header already shows the name, and bar titles don't grow with Dynamic Type.
+            // The title above still names the back button.
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .createAccount: CreateAccountView(email: $email)

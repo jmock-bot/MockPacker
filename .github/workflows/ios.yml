@@ -76,6 +76,15 @@ jobs:
       - name: Start the simulator
         # Otherwise the first tests compete with its startup work.
         run: xcrun simctl bootstatus 'iPhone 17' -b
+      - name: Download packages
+        # SwiftPM sometimes loses its own cache on a fresh Mac, so start clean and try again.
+        run: |
+          for attempt in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project MockPackerApp.xcodeproj \
+              -scheme MockPackerApp -derivedDataPath build && exit 0
+            rm -rf ~/Library/Caches/org.swift.swiftpm/repositories build/SourcePackages
+          done
+          exit 1
       - name: Build and test
         run: |
           xcodebuild test -project MockPackerApp.xcodeproj -scheme MockPackerApp \
