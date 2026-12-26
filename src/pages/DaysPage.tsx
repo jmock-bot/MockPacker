@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { activityIcon } from '../lib/activities';
 import { dayLabel, shortDate, todayIso } from '../lib/format';
 import { recommendOutfit } from '../lib/packing';
-import { Button, Card, Chip, ConfirmDialog, EmptyState, Field, Modal, SectionTitle, Spinner, TextArea, TextInput, Warning } from '../components/ui';
+import { Button, Card, Chip, ConfirmDialog, EmptyState, Field, Modal, SectionTitle, Skeleton, SkeletonCard, SkeletonScreen, TextArea, TextInput, Warning } from '../components/ui';
 import { CommentThread, MemberDot, TripImage, WeatherBadge } from '../components/shared';
 import { Icon } from '../components/Icon';
 import { weatherLabel } from '../lib/weather';
@@ -25,20 +25,32 @@ export function DaysPage() {
         action={<Link to="/trips" className="inline-flex min-h-[44px] items-center text-body font-semibold text-accent underline underline-offset-2">Go to Trips →</Link>}
       />
     );
-  if (loading) return <Spinner label="Loading daily plans" />;
+  if (loading)
+    return (
+      <SkeletonScreen label="Loading daily plans">
+        <div className="pt-2">
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="mt-3 h-8 w-48" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      </SkeletonScreen>
+    );
 
   const today = todayIso();
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Hero: how many days are planned. */}
       <header className="hero-glide pt-2">
-        <h1 className="text-label text-ink-soft">Daily Plans · {activeTrip.city}</h1>
-        <p className="mt-1 text-ink">
-          <span className="text-display tabular-nums">{tripDays.length}</span>{' '}
-          <span className="text-body font-semibold text-ink-soft">
-            day{tripDays.length === 1 ? '' : 's'} · {shortDate(activeTrip.start_date)} – {shortDate(activeTrip.end_date)}
-          </span>
+        <h1 className="text-label text-ink-soft">Daily plans</h1>
+        <p className="mt-1 flex items-center gap-2 text-title text-ink">
+          <Icon name="pin" size={18} className="shrink-0 text-ink-soft" />
+          <span className="truncate">{activeTrip.city || activeTrip.name}</span>
+        </p>
+        <p className="mt-1 text-body text-ink-soft">
+          {tripDays.length} day{tripDays.length === 1 ? '' : 's'} · {shortDate(activeTrip.start_date)} – {shortDate(activeTrip.end_date)}
         </p>
       </header>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -50,12 +62,20 @@ export function DaysPage() {
           return (
             <Link key={d} to={`/days/${d}`} className="group">
               <Card interactive className="h-full group-hover:border-accent">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="text-body font-bold text-ink">
-                    {dayLabel(d)}
-                    {d === today && <Chip className="ml-2 bg-ink text-paper">Today</Chip>}
-                  </p>
-                  <WeatherBadge day={w} compact />
+                <div className="flex items-start gap-3">
+                  <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-md bg-cream">
+                    <span className="text-caption text-ink-soft">{dayLabel(d).split(',')[0].slice(0, 3)}</span>
+                    <span className="text-title tabular-nums text-ink">{Number(d.slice(8, 10))}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-title text-ink">
+                      {dayLabel(d)}
+                      {d === today && <Chip tone="info" className="ml-2">Today</Chip>}
+                    </p>
+                    <div className="mt-1">
+                      <WeatherBadge day={w} compact />
+                    </div>
+                  </div>
                 </div>
                 {theme && (
                   <p className="mt-1 flex items-center gap-1 text-body font-semibold text-ink">
@@ -122,7 +142,14 @@ export function DayDetailPage() {
 
   if (!activeTrip || !date)
     return <EmptyState icon="calendar" title="No trip selected" body="Open a trip to see daily plans." />;
-  if (loading) return <Spinner label="Loading the day" />;
+  if (loading)
+    return (
+      <SkeletonScreen label="Loading the day">
+        <Skeleton className="mx-auto h-8 w-40" />
+        <SkeletonCard />
+        <SkeletonCard />
+      </SkeletonScreen>
+    );
   if (!tripDays.includes(date))
     return (
       <EmptyState
@@ -153,9 +180,9 @@ export function DayDetailPage() {
         </Button>
         <div className="text-center">
           <h1 className="text-label text-ink-soft">
-            {dayLabel(date)} · Day {idx + 1} of {tripDays.length} · {activeTrip.city}
+            Day {idx + 1} of {tripDays.length} · {activeTrip.city || activeTrip.name}
           </h1>
-          <p className="mt-1 text-display tabular-nums text-ink">{Number(date.slice(8, 10))}</p>
+          <p className="mt-1 text-title text-ink">{dayLabel(date)}</p>
         </div>
         <Button variant="tertiary" disabled={idx >= tripDays.length - 1} onClick={() => navigate(`/days/${tripDays[idx + 1]}`)} aria-label="Next day">
           <Icon name="chevron-right" size={20} />

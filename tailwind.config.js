@@ -16,11 +16,13 @@ export default {
     // of in-between sizes.
     //   display — the ONE dominant element on a screen (3x body; capped at 13vw so
     //             a scaled-up numeral can never outgrow the viewport)
+    //   title   — card and section headings (22px) so they sit above body copy
     //   body    — everything you read (16px floor, scales with system text size)
     //   label   — controls, metadata with weight
     //   caption — quiet supporting text (12px floor)
     fontSize: {
       display: ['min(3rem, 13vw)', { lineHeight: '1.05', letterSpacing: '-0.03em', fontWeight: '700' }],
+      title: ['1.375rem', { lineHeight: '1.75rem', letterSpacing: '-0.02em', fontWeight: '700' }],
       body: ['1rem', { lineHeight: '1.5rem', letterSpacing: '0' }],
       label: ['0.8125rem', { lineHeight: '1.125rem', letterSpacing: '0.01em', fontWeight: '600' }],
       caption: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.01em', fontWeight: '500' }],
